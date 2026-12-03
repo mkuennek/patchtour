@@ -1,0 +1,30 @@
+{
+  "kind": "run",
+  "id": "subtypes",
+  "command": "python3 -c 'import attr\nimport attr._funcs as funcs\nfrom collections import Counter, OrderedDict\n@attr.define\nclass Box:\n    contents = attr.field()\nclass Count(int):\n    pass\nold = funcs.has\ndef observe(cls):\n    checks[cls.__name__] += 1\n    return old(cls)\nfuncs.has = observe\nfor mapping in (OrderedDict([(\"count\", Count(2)), (\"nested\", Box(7))]),):\n    for retain in (True, False):\n        checks = Counter()\n        out = attr.astuple(Box(mapping), retain_collection_types=retain)[0]\n        print(type(out).__name__, list((k, type(v).__name__, v) for k,v in out.items()))\n        print(\"class checks\", dict(checks))\n'",
+  "cwd": null,
+  "env": {
+    "PYTHONPATH": "src"
+  },
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:58:29.789Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 23,
+    "output": "OrderedDict [('count', 'Count', 2), ('nested', 'tuple', (7,))]\nclass checks {'OrderedDict': 1, 'str': 2, 'Count': 1, 'Box': 1}\ndict [('count', 'Count', 2), ('nested', 'tuple', (7,))]\nclass checks {'OrderedDict': 1, 'str': 2, 'Count': 1, 'Box': 1}",
+    "lines": 4,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 22,
+    "output": "OrderedDict [('count', 'Count', 2), ('nested', 'tuple', (7,))]\nclass checks {'OrderedDict': 1, 'Count': 1, 'Box': 1}\ndict [('count', 'Count', 2), ('nested', 'tuple', (7,))]\nclass checks {'OrderedDict': 1, 'Count': 1, 'Box': 1}",
+    "lines": 4,
+    "cut": 0
+  }
+}

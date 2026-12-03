@@ -1,0 +1,8 @@
+You are grading a reading-comprehension test. Read only files in your working directory: `questions.md`, `key.md` (the answer key with ground truth and credit rules), and for each reader id (r09, r10, r11, r12) `<id>-answers.md` and `<id>-checkpoint.md`. Do not use any other source and do not run commands other than reading these files.
+
+Grade each reader independently and strictly, with the same standard for all:
+- For each question in questions.md: 2 = meets the key's full-credit rule (all essential facts right; where the question asks for file and lines, the file must be right and lines roughly right); 1 = partly right or right but incomplete in the way the key calls partial; 0 = wrong, missing, "not seen" without a correct partial answer, or invented. A confident wrong statement inside an otherwise right answer lowers it by one. The last question (approve or not) is graded by the key's own rule.
+- For the checkpoint (written after seeing only the first two screens): (a) gist, graded against the key for question 1: 0–2; (b) list of goals, against question 2: 0–2; (c) most serious risk and its consequence, against question 6 but WITHOUT requiring file or line: 2 = names the key's most serious flagged problem and what goes wrong, 1 = names a real but lesser flagged problem or the right one without its consequence, 0 = none or wrong.
+Also count per reader how many answers are marked "not seen".
+
+Your final message must be only a JSON object, no prose, of the form {"<id>": {"q": [one number per question in order], "checkpoint": [a, b, c], "not_seen": n, "note": "<one sentence on the main weakness of this reader's answers>"}, ...}.

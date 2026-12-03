@@ -1,0 +1,5 @@
+warning  tour: has 1 stops; a walkthrough a newcomer can follow has 3 to 10
+ok: 1 intents, 3 changes, 2 components, 0 findings, 1 tour stops; 0 error(s), 1 warning(s)
+Second reader (findings): 0 confirmed, 0 disputed, 0 unclear, 0 stale, 0 unchecked
+Second reader (rows): 0 confirmed, 0 disputed, 0 unclear, 0 stale, 2 unchecked
+Live recipe: not registered

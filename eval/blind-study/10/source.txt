@@ -1,0 +1,4 @@
+https://github.com/jmespath/jmespath.py
+base f24f04be6ab3025f3f3fd9cbbe8529a0c9a418ab
+head 48a029549ea8c74561fe10c9f4062c1a10cc4da0
+Medium. Test-only change across two language concepts. Python 3.14, pytest 9.1.1. Exact commands and both outcomes in media/.

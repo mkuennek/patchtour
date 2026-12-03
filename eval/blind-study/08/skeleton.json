@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "repo": "commander.js",
+  "root": "/tmp/cm-blind-c/commander.js",
+  "base": "2e76741^",
+  "head": "2e76741",
+  "branch": "",
+  "baseSha": "580286c9f21f72d4b6ff7f3f01fbfb057e94dbe3",
+  "headSha": "2e76741f46de787518b2ce321d0ab4d02d1501e3",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T21:56:00.927Z",
+  "commits": [
+    {
+      "sha": "2e76741",
+      "subject": "Undeprecate InvalidOptionArgumentError (#2661)"
+    }
+  ],
+  "files": [
+    {
+      "path": "docs/deprecated.md",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 31,
+      "hunks": [
+        {
+          "ref": "docs/deprecated.md#1",
+          "lines": [
+            11,
+            16
+          ],
+          "additions": 0,
+          "deletions": 1,
+          "context": "They are currently still available for backwards compatibility, but should not b"
+        },
+        {
+          "ref": "docs/deprecated.md#2",
+          "lines": [
+            139,
+            144
+          ],
+          "additions": 0,
+          "deletions": 30,
+          "context": "program"
+        }
+      ]
+    },
+    {
+      "path": "docs/zh-CN/不再推荐使用的功能.md",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 31,
+      "hunks": [
+        {
+          "ref": "docs/zh-CN/不再推荐使用的功能.md#1",
+          "lines": [
+            11,
+            16
+          ],
+          "additions": 0,
+          "deletions": 1
+        },
+        {
+          "ref": "docs/zh-CN/不再推荐使用的功能.md#2",
+          "lines": [
+            153,
+            158
+          ],
+          "additions": 0,
+          "deletions": 30,
+          "context": "program"
+        }
+      ]
+    },
+    {
+      "path": "index.js",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "hunks": [
+        {
+          "ref": "index.js#1",
+          "lines": [
+            18,
+            21
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "export const createArgument = (name, description) =>"
+        }
+      ]
+    },
+    {
+      "path": "tests/imports.test.cjs",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 2,
+      "hunks": [
+        {
+          "ref": "tests/imports.test.cjs#1",
+          "lines": [
+            53,
+            58
+          ],
+          "additions": 0,
+          "deletions": 1,
+          "context": "describe('named imports from .cjs', () => {"
+        },
+        {
+          "ref": "tests/imports.test.cjs#2",
+          "lines": [
+            108,
+            113
+          ],
+          "additions": 0,
+          "deletions": 1,
+          "context": "describe('unnamed imports from .cjs', () => {"
+        }
+      ]
+    },
+    {
+      "path": "tests/imports.test.mjs",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 1,
+      "hunks": [
+        {
+          "ref": "tests/imports.test.mjs#1",
+          "lines": [
+            52,
+            57
+          ],
+          "additions": 0,
+          "deletions": 1,
+          "context": "describe('imports from .mjs', () => {"
+        }
+      ]
+    },
+    {
+      "path": "typings/index.d.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "hunks": [
+        {
+          "ref": "typings/index.d.ts#1",
+          "lines": [
+            34,
+            40
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "export class InvalidArgumentError extends CommanderError {"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+
+===== summary-desktop =====
+changemap
+Summary
+Architecture
+Review
+Comments
+An oversized suffix now selects the whole file
+
+A server can honor a request for the last 101 bytes of a 100-byte file by selecting all 100 bytes. Previously the parser discarded this part of the request.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+An oversized request gets the whole available range
+→
+BEFORE
+Asking for more trailing bytes than a file contained dropped that range.
+NOW
+The range starts at byte zero and ends at the last available byte.
+
+Inspect code →
+
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== summary-mobile =====
+changemap
+Summary
+Architecture
+Review
+An oversized suffix now selects the whole file
+
+A server can honor a request for the last 101 bytes of a 100-byte file by selecting all 100 bytes. Previously the parser discarded this part of the request.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+An oversized request gets the whole available range
+→
+BEFORE
+Asking for more trailing bytes than a file contained dropped that range.
+NOW
+The range starts at byte zero and ends at the last available byte.
+
+Inspect code →
+
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== goal-1 =====
+An oversized suffix now selects the whole file
+Summary
+Architecture
+Review
+Goal 1 of 1
+Contents
+Comments
+An oversized request gets the whole available range
+Before
+Asking for more trailing bytes than a file contained dropped that range.
+Now
+The range starts at byte zero and ends at the last available byte.
+IN PRACTICE
+Ask for the final 101 bytes of a 100-byte file
+Bytes 0 through 99, inclusive, in one range.
+Ask for the last zero bytes
+Still unsatisfiable (−1).
+Also ask for bytes 0 through 4 in the same request
+Both the whole range and bytes 0 through 4 survive with default settings.
+
+No problems found in this goal
+
+Compare before & after (3 cases)
+Inspect the code
+2 changes across 2 files
+→
+Looks good
+Comment
+Request two ranges
+Before
+
+[ { start: 0, end: 4 }, type: 'bytes' ]
+
+Now
+
+[ { start: 0, end: 99 }, { start: 0, end: 4 }, type: 'bytes' ]
+
+Request the last 101 bytes of a 100-byte file
+Request zero bytes
+←
+Summary
+Back to the summary
+Finish review…

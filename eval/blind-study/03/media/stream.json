@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "stream",
+  "command": "python3 /tmp/cm-blind-a/rg-probe.py stream",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:57:13.396Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 36,
+    "output": "arguments ['hit', '-l', '--in', '-'] exit 2 stdout b'' stderr b'rg: unrecognized flag --in\\n'\narguments ['hit', '--in', '-', '-'] exit 2 stdout b'' stderr b'rg: unrecognized flag --in\\n'\narguments ['hit', '-', '-'] exit 0 stdout b'<stdin>:hit\\n' stderr b''",
+    "lines": 3,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 29,
+    "output": "arguments ['hit', '-l', '--in', '-'] exit 0 stdout b'last\\n' stderr b''\narguments ['hit', '--in', '-', '-'] exit 2 stdout b'' stderr b'rg: error: attempted to read from stdin: stdin has already been consumed\\n'\narguments ['hit', '-', '-'] exit 2 stdout b'' stderr b'rg: error: attempted to read from stdin: stdin has already been consumed\\n'",
+    "lines": 3,
+    "cut": 0
+  }
+}

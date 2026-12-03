@@ -1,0 +1,527 @@
+/* Architecture (route #/map[/<scope>][?file=…][&goal=…]): the zoomable explorer.
+   Owned by the Architecture area; uses the tokens documented at the top of app.css.
+   Three regions: outline | canvas | inspector. Shared graph and edge styles live in app.css;
+   the boxes drawn on an Architecture level (.node.lv) are styled here. */
+
+.workbench.is-arch { grid-template-columns: minmax(0, 1fr); background: var(--paper); }
+.arch-pane { padding: 0; overflow: clip; background: var(--paper); }
+.arch { --outline-w: 264px; --insp-w: 344px; height: 100%; display: grid; grid-template-columns: var(--outline-w) minmax(0, 1fr) var(--insp-w); grid-template-rows: minmax(0, 1fr); }
+.arch.no-outline { --outline-w: 40px; }
+.arch.no-inspector { --insp-w: 40px; }
+.arch-bar { display: none; }
+
+/* Folding the side panes: a slim rail with one button stands in for a folded pane. */
+.arch-outline[data-folded], .arch-inspector[data-folded] { display: none; }
+.arch-rail { grid-row: 1; display: flex; flex-direction: column; align-items: center; padding-top: 12px; background: var(--surface); }
+.arch-rail.is-outline { grid-column: 1; border-right: 1px solid var(--rule); }
+.arch-rail.is-inspector { grid-column: 3; border-left: 1px solid var(--rule); }
+.arch-pane-btn { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer; }
+.arch-pane-btn:hover { color: var(--ink); background: var(--sunk); }
+.arch-pane-btn svg, .arch-bar-btn svg { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The change meter, status chip and kinds bar are shared with the Summary (app.css). */
+.arch-badges { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.arch-badges .intent-no { min-width: 20px; height: 20px; border-radius: 10px; font-size: 12px; }
+/* Goal numbers on a box, a card and in the key are quiet outlined circles, as on the Plain
+   Summary: the boxes and their problems lead, not the numbers. */
+.arch-badges .intent-no, .arch-key-mark .intent-no { background: var(--sunk); color: var(--muted); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.arch-badges .intent-no.is-all { padding: 0 8px; font-weight: 600; white-space: nowrap; }
+.arch-flag .severity { padding: 2px 8px; font-size: 12px; }
+
+/* ---------- 1. outline ---------- */
+.arch-outline { grid-column: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--surface); border-right: 1px solid var(--rule); }
+.ol-head { position: sticky; top: 0; z-index: 1; padding: 14px 12px 12px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.ol-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px -4px 8px 4px; }
+.ol-head h2 { margin: 0; font: 650 12px/1.2 var(--body); color: var(--muted); letter-spacing: .01em; }
+.ol-skip { position: absolute; z-index: 3; top: 8px; left: 8px; padding: 6px 10px; border-radius: var(--r-sm); background: var(--accent); color: var(--on-accent); font: 600 13px/1.2 var(--body); text-decoration: none; transform: translateY(-200%); }
+.ol-skip:focus { transform: none; }
+.arch-outline { position: relative; }
+.ol-filter { width: 100%; height: 32px; padding: 0 10px 0 30px; border: 1px solid var(--rule-strong); border-radius: var(--r-sm); color: var(--ink); font: 13px/1 var(--body);
+  background: var(--sunk) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16' fill='none' stroke='%238a93a1' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.6'/%3E%3Cpath d='m10.5 10.5 3.5 3.5'/%3E%3C/svg%3E") no-repeat 10px 50%; }
+.ol-filter::placeholder { color: var(--faint); }
+.ol-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; background-color: var(--surface); }
+.ol-body { padding: 8px 6px 12px; }
+.ol-tree, .ol-tree ul { list-style: none; margin: 0; padding: 0; }
+.ol-row { display: flex; align-items: center; padding-left: calc(var(--depth) * 12px); }
+.ol-caret { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin-right: -6px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--faint); cursor: pointer; }
+.ol-caret::before { content: ""; width: 5px; height: 5px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: translateX(-1px) rotate(45deg); }
+.ol-caret[aria-expanded="true"]::before { transform: translateY(-1px) rotate(135deg); }
+.ol-caret:hover { color: var(--ink); background: var(--sunk); }
+.is-filtering .ol-caret { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) { .ol-caret::before { transition: transform .14s var(--ease); } }
+.ol-caret-gap { flex: none; width: 22px; }
+.ol-mark.st-context { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); border-radius: 50%; }
+.ol-item.is-context > .ol-row .ol-link { color: var(--muted); }
+.ol-item.is-context > .ol-row .ol-base { font-weight: 550; }
+.ol-hint { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: 11.5px; }
+.ol-item.is-context { margin-bottom: 2px; }
+.ol-item.is-context .ol-base { flex: none; }
+.ol-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 3px 8px 3px 6px; border-radius: var(--r-sm); color: var(--ink); font: 13px/1.3 var(--body); text-decoration: none; }
+.ol-link:hover { background: var(--sunk); text-decoration: none; }
+.ol-link[aria-current] { background: var(--accent-bg); color: var(--accent-ink); }
+.ol-link[aria-current] .ol-base { font-weight: 650; }
+.ol-link:focus-visible { outline-offset: -2px; }
+.ol-mark { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--same); }
+.ol-mark.st-added { background: var(--added); }
+.ol-mark.st-changed, .ol-mark.st-renamed { background: var(--changed); }
+.ol-mark.st-removed { background: var(--removed); }
+.ol-mark.st-unchanged { background: transparent; box-shadow: inset 0 0 0 1.5px var(--same); }
+.ol-name { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; }
+.ol-base { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ol-dir { display: none; flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: 11.5px; }
+.ol-item.is-twin > .ol-row .ol-dir { display: block; }
+.is-filtering .is-file .ol-name { flex-direction: column; align-items: stretch; gap: 0; }
+.is-filtering .is-file .ol-base, .is-filtering .ol-dir { display: block; }
+.is-filtering .ol-dir { font-size: 11px; line-height: 1.2; }
+.ol-size { flex: none; font: 11px/1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.02em; white-space: nowrap; opacity: .9; }
+.ol-dot { flex: none; width: 7px; height: 7px; margin-left: -2px; border-radius: 50%; background: var(--heat); box-shadow: 0 0 0 2px var(--heat-bg); }
+.ol-tree > .ol-item > .ol-row .ol-base { font-weight: 650; }
+.ol-item:not(.is-file) > .ol-row .ol-base { font-weight: 560; }
+.ol-tree > .ol-item > .ol-row .ol-base { font-weight: 650; }
+.ol-item.is-file .ol-link { font-size: 12.5px; }
+.ol-item.is-quiet > .ol-row .ol-link { color: var(--muted); }
+.ol-base mark { padding: 0 1px; margin: 0 -1px; border-radius: 3px; background: color-mix(in srgb, var(--warn) 22%, transparent); color: inherit; }
+.ol-item.off-goal > .ol-row .ol-link { opacity: .38; }
+.ol-item.off-goal > .ol-row .ol-link:hover, .ol-item.off-goal > .ol-row .ol-link[aria-current] { opacity: .8; }
+.ol-none { margin: 12px 10px; color: var(--muted); font-size: 13px; }
+.ol-foot { padding: 4px 18px 20px; }
+
+/* ---------- 2. canvas ---------- */
+.arch-canvas { position: relative; grid-column: 2; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.arch-head { padding: 9px 28px 11px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.arch-nav { display: flex; align-items: center; gap: 10px; min-height: 28px; }
+.arch-up { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px 0 7px; border: 1px solid var(--rule-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--muted); font: 600 12.5px/1 var(--body); text-decoration: none; }
+.arch-up:hover { color: var(--ink); background: var(--sunk); text-decoration: none; }
+.arch-up svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.arch-trail { min-width: 0; }
+.arch-trail ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; font-size: 13px; line-height: 1.3; }
+.arch-trail li { display: flex; align-items: center; min-width: 0; }
+.arch-trail li + li::before { content: "›"; margin: 0 4px; color: var(--faint); }
+.arch-trail a { padding: 3px 5px; border-radius: 4px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.arch-trail a:hover { color: var(--ink); background: var(--sunk); }
+.arch-trail a[aria-current] { color: var(--ink); font-weight: 600; }
+.arch-titlebar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 24px; margin-top: 6px; }
+/* The goal pills keep their place on the title's row; the kind goes under the title instead. */
+.arch-heading { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.arch-heading h1 { flex: none; max-width: 100%; }
+.arch-kind { flex: 1 1 7em; min-width: 6em; margin: 0; overflow: hidden; color: var(--muted); font: 13px/1.3 var(--body); white-space: nowrap; text-overflow: ellipsis; }
+.arch-goals { flex: none; }
+.workbench .arch-heading h1 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 21px; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.arch-heading h1:focus-visible { outline: none; }
+.arch-heading h1 .chip { height: 22px; font-size: 12px; }
+
+.arch-goals { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.arch-goals-label { margin-right: 6px; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.arch-goal { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 11px; border: 1px solid var(--rule-strong); border-radius: 15px; background: var(--surface); color: var(--muted); font: 600 12.5px/1 var(--body); font-variant-numeric: tabular-nums; text-decoration: none; white-space: nowrap; }
+.arch-goal.is-number { padding: 0; }
+.arch-goal-title { display: none; }
+/* On a very wide screen the chosen pill also names its goal (the banner below says it in full). */
+@media (min-width: 1700px) {
+  .arch.has-goal .arch-goal.is-number[aria-current] { padding: 0 12px 0 11px; gap: 7px; }
+  .arch.has-goal .arch-goal[aria-current] .arch-goal-title { display: inline; max-width: 150px; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
+}
+.arch-goal:hover { border-color: color-mix(in srgb, var(--ink) 55%, var(--rule-strong)); color: var(--ink); text-decoration: none; }
+.arch-goal[aria-current] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.arch:not(.has-goal) .arch-goal[aria-current] { border-color: var(--rule-strong); background: var(--sunk); color: var(--ink); }
+
+.arch-banner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 16px; margin-top: 8px; padding: 6px 8px 7px 10px; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--rule)); border-radius: var(--r-md); background: var(--accent-bg); font-size: 13px; line-height: 1.35; }
+.arch-banner-title { display: flex; align-items: flex-start; gap: 8px; margin: 0; min-width: 0; }
+.arch-banner-title .intent-no { flex: none; margin-top: -1px; background: var(--accent); color: var(--on-accent); }
+.arch-banner-title .intent-no.is-house { background: var(--surface); color: var(--muted); border: 1px solid var(--rule-strong); }
+.arch-banner-title strong { font-weight: 650; }
+.arch-banner-compare { grid-column: 1 / -1; grid-row: 2; display: grid; gap: 1px; margin: 0; padding-left: 30px; min-width: 0; font-size: 12.5px; line-height: 1.35; }
+.arch-banner-compare > div { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 6px; }
+.arch-banner-compare dt { color: var(--muted); font-weight: 600; }
+.arch-banner-compare dd { margin: 0; color: var(--ink); }
+.arch-banner-actions { display: flex; align-items: center; gap: 2px 6px; margin: 0; white-space: nowrap; }
+.arch-banner-read { font-weight: 600; }
+.arch-banner-clear { padding: 2px 8px; border-radius: var(--r-sm); color: var(--muted); text-decoration: none; }
+.arch-banner-clear:hover { color: var(--ink); background: color-mix(in srgb, var(--surface) 70%, transparent); }
+/* Above a picture: one row. The title takes two lines before it is cut; Before & now opens the
+   two full lines under it. */
+.arch-banner.is-row { grid-template-columns: minmax(0, 1fr) auto; padding-block: 5px; }
+.arch-banner.is-row .arch-banner-title { align-items: center; }
+.arch-banner.is-row .arch-banner-title strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; }
+.arch-banner.is-row .arch-banner-title .intent-no { margin-top: 0; }
+.arch-banner.is-more .arch-banner-title strong { -webkit-line-clamp: unset; }
+.arch-banner.is-more .arch-banner-compare { padding-top: 3px; padding-bottom: 2px; }
+.arch-banner-more { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--accent-ink); font: 600 13px/1.35 var(--body); white-space: nowrap; cursor: pointer; }
+.arch-banner-more:hover { background: color-mix(in srgb, var(--surface) 70%, transparent); }
+.arch-banner-caret { width: 5px; height: 5px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .8; }
+.arch-banner-more[aria-expanded="true"] .arch-banner-caret { margin-top: 2px; transform: rotate(-135deg); }
+
+.arch-stage { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 24px 24px 40px; }
+.arch-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.arch-stage[data-zoomable] { padding: 12px 24px 64px; }
+/* The whole-file reader measures its width here, as Review's code pane does (Side by side). */
+.arch-stage[data-code-pane] { container-type: inline-size; }
+.arch-stage.is-pannable { cursor: grab; }
+.arch-stage.is-panning { cursor: grabbing; user-select: none; }
+
+/* The legend and the zoom control float in the stage's bottom corners. */
+.arch-stage-foot { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; pointer-events: none; }
+.arch-stage-foot > * { pointer-events: auto; }
+/* A level shown as a list (phones) keeps the key, not the zoom. */
+.arch-canvas:has(.level-list) .arch-zoom { display: none; }
+.arch-zoom { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; padding: 3px; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-1), 0 6px 16px rgb(16 24 40 / .08); }
+.arch-zoom-btn { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink); font: 600 15px/1 var(--body); cursor: pointer; }
+.arch-zoom-btn:hover { background: var(--sunk); }
+.arch-zoom-btn[data-arch="zoom-fit"] { padding: 0 10px; margin-left: 2px; border-left: 1px solid var(--rule); border-radius: 0 var(--r-sm) var(--r-sm) 0; font-size: 12.5px; }
+.arch-zoom-btn[aria-pressed="true"] { color: var(--accent-ink); }
+.arch-zoom-level { min-width: 44px; color: var(--muted); font: 600 12px/1 var(--body); font-variant-numeric: tabular-nums; text-align: center; }
+.arch:is([data-level="context"], [data-level="system"], [data-level="container"]) .arch-stage {
+  background-color: var(--paper);
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--rule-strong) 75%, transparent) 1px, transparent 1.5px);
+  background-size: 20px 20px;
+}
+.arch-empty, .arch-note { max-width: 62ch; margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+.arch-empty { padding: 20px 22px; border: 1px dashed var(--rule-strong); border-radius: var(--r-md); background: var(--surface); }
+
+/* The level picture: the C4 graph on the dotted canvas, centred, scrolling when it must. */
+.level-figure { margin: 0; }
+.level-figure .graph { overflow: visible; }
+.level-figure .graph-size { overflow: visible; }
+.level-figure .boundary { stroke: color-mix(in srgb, var(--same) 80%, transparent); fill: color-mix(in srgb, var(--surface) 45%, transparent); }
+.level-figure .boundary-label { font: 600 12.5px var(--body); fill: var(--muted); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.level-figure .edge-label { font-size: 12.5px; stroke: var(--paper); }
+/* Every arrow label sits on a pill of the canvas colour, above all the arrows (drawGraph and
+   settleLabels, map.js): no line, and not the boundary's dashes, runs through a word. The pill
+   shows and hides with its label. */
+.edge-pill { fill: var(--surface); visibility: hidden; }
+.level-figure .edge-pill { fill: var(--paper); }
+.map-edge.labelled .edge-pill, .map-edge.lit .edge-pill { visibility: visible; }
+.has-focus .map-edge:not(.lit) .edge-pill, .map-edge .edge-pill.is-spare:not(.is-shown) { visibility: hidden; }
+/* An arrow label the layout could not place shows only while its arrow is lit, and only at a
+   spot edgeSpots (map.js) found free; never at the raw midpoint over boxes and other labels. */
+.map-edge .edge-label.is-spare, .map-edge.lit .edge-label.is-spare:not(.is-shown) { visibility: hidden; }
+.map-edge.lit .edge-label.is-spare.is-shown { visibility: visible; }
+/* The labels of the hovered box's arrows that found no free spot, listed in a dock at a fixed
+   corner of the canvas (edgeDock, map.js) that covers no lit box or label. */
+.graph-box { position: relative; }
+.edge-dock { position: absolute; z-index: 4; max-width: min(340px, calc(100% - 24px)); padding: 7px 11px 8px; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-2); color: var(--muted); font: 12.5px/1.35 var(--body); pointer-events: none; visibility: hidden; }
+.edge-dock.is-placed { visibility: visible; }
+.edge-dock.is-narrow { max-width: min(232px, calc(100% - 24px)); }
+.edge-dock-head { margin: 0 0 4px; overflow: hidden; color: var(--ink); font-weight: 650; white-space: nowrap; text-overflow: ellipsis; }
+.edge-dock ul { list-style: none; display: grid; gap: 3px; margin: 0; padding: 0; }
+.edge-dock li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px; }
+.edge-dock b { color: var(--ink); font-weight: 600; }
+.edge-dock-dir { color: var(--faint); }
+.edge-dock-more { margin: 4px 0 0 18px; color: var(--faint); font-size: 12px; }
+
+/* The key to the picture: one row, or a Key button with the same list in a popover. */
+.arch-key { position: relative; min-width: 0; }
+.arch-key-list { list-style: none; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 16px; width: max-content; margin: 0; padding: 7px 12px; border: 1px solid var(--rule); border-radius: var(--r-md); background: color-mix(in srgb, var(--surface) 94%, transparent); color: var(--muted); font-size: 12px; line-height: 1.3; white-space: nowrap; box-shadow: var(--shadow-1); }
+.arch-key-list li { display: inline-flex; align-items: center; gap: 7px; }
+.arch-key-list li[hidden] { display: none; }
+.arch-key-mark { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; }
+.arch-key-mark .intent-no { min-width: 18px; height: 18px; border-radius: 9px; font-size: 11.5px; }
+.arch-key-mark .intent-no.is-more { padding: 0 5px; background: var(--sunk); color: var(--muted); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.arch-key-bar { display: inline-flex; width: 22px; height: 4px; border-radius: 2px; overflow: hidden; }
+.arch-key-bar span:first-child { flex: 3; background: var(--added); }
+.arch-key-bar span:last-child { flex: 2; background: var(--removed); }
+.arch-key-mark svg { overflow: visible; }
+.arch-key-head.e-added { fill: var(--added); }
+.arch-key-head.e-removed { fill: var(--removed); }
+.arch-key-faded { position: relative; width: 20px; height: 14px; border: 1.5px solid var(--ink); border-radius: 3px; opacity: .3; }
+.arch-key-faded::after { content: ""; position: absolute; left: 3px; right: 5px; top: 4px; height: 2px; border-radius: 1px; background: var(--ink); }
+.arch-key-btn { display: none; align-items: center; gap: 7px; height: 36px; padding: 0 12px; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 12.5px/1 var(--body); box-shadow: var(--shadow-1), 0 6px 16px rgb(16 24 40 / .08); cursor: pointer; }
+.arch-key-btn:hover { background: var(--sunk); }
+.arch-key-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-ink); }
+.arch-key-btn .arch-caret { width: 5px; height: 5px; margin-top: 3px; border: solid currentColor; border-width: 1.5px 1.5px 0 0; transform: rotate(-45deg); opacity: .7; }
+.arch-key.is-collapsed .arch-key-btn { display: inline-flex; }
+.arch-key.is-collapsed .arch-key-list { position: absolute; z-index: 5; left: 0; bottom: calc(100% + 6px); display: none; flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px 14px; border-color: var(--rule-strong); background: var(--surface); font-size: 12.5px; box-shadow: var(--shadow-2); }
+.arch-key.is-collapsed.is-open .arch-key-list { display: flex; }
+
+/* A box on a level: one link that zooms in. */
+.node.lv { padding: 0; gap: 0; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-1); }
+.node.lv .lv-link { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 1px; padding: 8px 14px 9px; border-radius: inherit; color: inherit; text-decoration: none; }
+.node.lv a.lv-link::after { display: none; }
+.node.lv .lv-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* The boxes of a Before / Now structure picture that are not links take focus too (map.js nodeHtml). */
+.node.plain > span.node-link[tabindex]:focus-visible { outline: none; }
+.node.plain:has(> span.node-link[tabindex]:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.node.lv .lv-link > * { flex-shrink: 0; }
+.lv-top { display: flex; align-items: center; gap: 8px; min-height: 20px; }
+.lv-kind { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--muted); font: 12.5px/1.3 var(--body); white-space: nowrap; }
+.lv-top .arch-badges { flex: none; flex-wrap: nowrap; gap: 2px; margin-left: auto; }
+.lv-top .arch-badges .intent-no { min-width: 19px; height: 19px; border-radius: 10px; font-size: 12.5px; }
+.arch-badges .intent-no.is-more { padding: 0 5px; background: var(--sunk); color: var(--muted); box-shadow: inset 0 0 0 1px var(--rule-strong); }
+.node.lv .arch-flag .severity { display: block; padding: 1px 8px; font-size: 12.5px; line-height: 16px; }
+.lv-top > .arch-flag { flex: none; }
+.lv-kind { text-overflow: ellipsis; }
+.lv-name { min-width: 0; overflow: hidden; font: 650 15.5px/1.3 var(--body); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.lv-desc { overflow: hidden; color: var(--muted); font: 13px/1.35 var(--body); white-space: nowrap; text-overflow: ellipsis; }
+/* Plain: what a box does wraps onto a second line (map.js gives the box the room). */
+.node.lv.desc-2 .lv-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.node.lv .meter { margin-top: auto; padding-top: 4px; gap: 6px; }
+.node.lv .meter-text { font-size: 13px; gap: 6px; }
+.node.lv .meter-text .chip { margin-right: 2px; height: 20px; font-size: 12.5px; padding: 0 7px; }
+.lv-same { margin-top: auto; padding-top: 6px; color: var(--faint); font-size: 12.5px; }
+/* Plain: a changed part says so in a word, with no file or line counts (levelNodeHtml). */
+.lv-same.lv-changed { color: var(--muted); font-weight: 600; }
+.lv-zoom { display: none; }
+.node.lv:has(a.lv-link):hover, .node.lv:has(.lv-link:focus-visible) { z-index: 1; border-color: color-mix(in srgb, var(--accent) 60%, var(--rule-strong)); box-shadow: var(--shadow-2); transform: translateY(-1px); }
+.node.lv:has(a.lv-link):hover .lv-name { color: var(--accent-ink); }
+@media (prefers-reduced-motion: no-preference) { .node.lv { transition: box-shadow .14s var(--ease), border-color .14s var(--ease), transform .14s var(--ease), opacity .2s var(--ease); } }
+.node.lv.st-removed { border: 1.5px dashed color-mix(in srgb, var(--removed) 65%, transparent); background: var(--removed-bg); box-shadow: none; }
+.node.lv.st-removed .lv-name { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.node.lv.st-unchanged { background: color-mix(in srgb, var(--surface) 55%, var(--paper)); box-shadow: none; }
+.node.lv.st-unchanged .lv-name { color: var(--muted); font-weight: 600; }
+.node.lv.outside { border-style: dashed; background: color-mix(in srgb, var(--sunk) 70%, var(--paper)); box-shadow: none; }
+.node.lv.outside .lv-name { color: var(--muted); font-weight: 600; }
+.node.lv.outside .lv-link { justify-content: center; gap: 0; padding-block: 7px; }
+.node.lv.outside .lv-kind { font-size: 12.5px; line-height: 1.3; }
+.node.lv.outside .lv-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 14px; line-height: 1.35; }
+.node.lv.outside .lv-desc { font-size: 12.5px; }
+.node.lv.t-person::before { display: none; }
+.node.lv.t-person { border-radius: var(--r-lg); }
+.node.lv.is-narrow .lv-link { padding-inline: 12px; }
+.node.lv.is-narrow .meter-text { gap: 4px; font-size: 12.5px; }
+.node.lv.is-narrow .meter-text .chip { padding: 0 6px; }
+.node.lv.off-goal { opacity: .3; }
+.node.lv.off-goal:hover, .node.lv.off-goal:focus-within { opacity: .75; }
+.loose .node.lv { position: relative; width: 236px; height: auto; min-height: 76px; }
+.loose .node.lv .lv-link { position: relative; inset: auto; }
+.has-focus .node.lv.dim { opacity: .4; }
+
+/* Component level: the changed files as cards, largest first. */
+.arch-cards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin: 0; padding: 0; }
+.arch-card { position: relative; min-width: 0; }
+.card-link { height: 100%; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 12px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-1); color: var(--ink); text-decoration: none; }
+.card-link:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--rule-strong)); box-shadow: var(--shadow-2); text-decoration: none; }
+.card-link:hover .card-name { color: var(--accent-ink); }
+.card-link:focus-visible { outline-offset: 2px; border-radius: var(--r-md); }
+.card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; }
+.card-dir { min-width: 0; overflow: hidden; color: var(--muted); font: 12px/1.3 var(--mono); white-space: nowrap; text-overflow: ellipsis; }
+.card-name { overflow: hidden; font: 650 15px/1.3 var(--body); letter-spacing: -.01em; white-space: nowrap; text-overflow: ellipsis; }
+.card-link .meter { margin: 6px 0 4px; }
+.card-changes { list-style: none; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px solid var(--rule); display: grid; gap: 4px; color: var(--ink); font-size: 13px; line-height: 1.35; }
+.card-changes li { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-left: 12px; position: relative; }
+.card-changes li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 4px; height: 4px; border-radius: 50%; background: var(--faint); }
+.card-changes .card-more { color: var(--muted); font-size: 12px; }
+.card-changes .card-more::before { display: none; }
+.card-foot { display: flex; align-items: center; gap: 6px; margin-top: auto; padding-top: 10px; min-height: 30px; }
+.card-zoom { margin-left: auto; color: var(--faint); font: 600 12px/1 var(--body); }
+.card-link:hover .card-zoom { color: var(--accent); }
+.arch-card.off-goal { opacity: .32; }
+.arch-card.off-goal:hover, .arch-card.off-goal:focus-within { opacity: .8; }
+.arch-more { margin-top: 12px; }
+.arch-more > .disclosure-body { padding: 8px 0 0; }
+
+/* File level: the explanation, goal by goal, with the code in Code. A sticky bar on top
+   switches By goal | Whole file and opens or closes the long changes. */
+.arch-story { max-width: 920px; }
+.arch-story.is-whole { max-width: none; }
+.arch-filebar { position: sticky; top: -24px; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: -24px -24px 20px; padding: 9px 24px; border-bottom: 1px solid var(--rule); background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(8px); }
+/* Every control in the file bar is 30px tall (36px on phones), its text centred. */
+.arch-filebar .shot-switch { box-sizing: border-box; height: 30px; align-items: stretch; padding-block: 0; border-block: 0; box-shadow: inset 0 0 0 1px var(--rule); }
+.arch-filebar .seg-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 0; padding: 0 12px; line-height: 1; text-decoration: none; }
+.arch-filebar .btn { box-sizing: border-box; height: 30px; min-height: 30px; }
+.arch-filebar .source-tools .code-compare { display: none; }
+@media (min-width: 1100px) { .arch-filebar .source-tools .code-compare { display: inline-flex; } }
+@container (min-width: 700px) { .arch-filebar .source-tools .code-compare { display: inline-flex; } }
+.arch-viewswitch .seg-btn[aria-current] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1), 0 0 0 1px var(--rule); }
+.arch-filebar-all { display: flex; gap: 6px; margin-left: auto; }
+.arch-filebar .source-tools { margin: 0 0 0 auto; }
+.arch-reader .excerpt:first-child { margin-top: 0; }
+.arch-reader .file-more { background: var(--surface); }
+.arch-excerpt .excerpt-head .tag:last-child:not(:first-child) { margin-left: auto; }
+.arch-lines > .disclosure { justify-content: center; align-items: center; min-height: 34px; padding: 4px 12px; border-top: 1px dashed var(--rule-strong); background: var(--sunk); color: var(--accent-ink); font: 600 12.5px/1.2 var(--body); }
+.arch-lines > .disclosure[aria-expanded="true"] { border-bottom: 1px dashed var(--rule-strong); color: var(--muted); }
+.arch-lines > .disclosure .when-open, .arch-lines > .disclosure[aria-expanded="true"] .when-closed { display: none; }
+.arch-lines > .disclosure[aria-expanded="true"] .when-open { display: inline; }
+.arch-lines > .disclosure-body { padding: 0; }
+.arch-codeswitch { margin: 0 0 20px; }
+.arch-codeswitch > .zoom-in { margin: 0; }
+.arch-goal-group { margin: 0 0 28px; }
+.arch-goal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 10px; }
+.arch-goal-head .intent-no { min-width: 22px; height: 22px; border-radius: 11px; font-size: 12px; }
+.workbench .arch-goal-head h2 { flex: 1 1 220px; min-width: 0; font-size: var(--fs-lg); line-height: 1.3; letter-spacing: -.012em; }
+.arch-goal-kind { padding: 3px 8px; border-radius: 999px; background: var(--sunk); border: 1px solid var(--rule); color: var(--muted); font: 600 11.5px/1 var(--body); }
+.arch-goal-read { font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.arch-goal-read:hover { text-decoration: underline; }
+.arch-change { margin: 0 0 12px; padding: 16px 20px 14px; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-1); }
+.workbench .arch-change h3 { font-size: var(--fs-md); line-height: 1.35; }
+.arch-change-text { margin-top: 6px; color: var(--ink); font-size: 14px; line-height: 1.55; }
+.arch-change-text p { margin: 0 0 .5rem; }
+.arch-change .excerpt { margin-top: 12px; }
+.arch-change .excerpt-head .path { display: none; }
+.arch-change-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 12px 0 0; font-size: 13px; }
+.arch-change-foot a { font-weight: 600; text-decoration: none; }
+.arch-change-foot a:hover { text-decoration: underline; }
+.arch-change-foot .muted { font-variant-numeric: tabular-nums; }
+.arch-problems, .insp-problems { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.arch-problems a, .insp-problems a { display: flex; align-items: baseline; gap: 8px; color: var(--ink); text-decoration: none; font-size: 13.5px; line-height: 1.4; }
+.arch-problems a:hover span:last-child, .insp-problems a:hover span:last-child { text-decoration: underline; text-underline-offset: .18em; }
+.arch-problems .severity, .insp-problems .severity { flex: none; padding: 2px 7px; font-size: 11.5px; }
+.arch-problems { padding: 10px 12px; border-radius: var(--r-sm); background: var(--heat-bg); }
+.arch-routine { margin-top: 8px; }
+.arch-routine > .disclosure { color: var(--ink); font-weight: 600; }
+.arch-routine > .disclosure-body { padding-left: 0; }
+.arch-routine .arch-change { box-shadow: none; background: color-mix(in srgb, var(--surface) 60%, var(--paper)); }
+
+/* ---------- 3. inspector ---------- */
+.arch-inspector { grid-column: 3; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px 22px 40px; background: var(--surface); border-left: 1px solid var(--rule); overflow-wrap: anywhere; }
+.insp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -5px -8px 10px 0; }
+.workbench .insp-title { margin: 0; color: var(--muted); font: 650 12px/1.2 var(--body); letter-spacing: .01em; }
+.insp-about > :first-child { margin-top: 0; }
+.insp-kicker { margin: 0 0 4px; font-weight: 650; font-size: 14px; }
+.insp-lead { margin: 0 0 12px; color: var(--ink); font-size: 14px; line-height: 1.5; }
+.insp-path { margin: 0 0 6px; font: 12.5px/1.5 var(--mono); color: var(--ink); }
+.insp-owner { margin: 0 0 12px; color: var(--muted); font-size: 13px; }
+.insp-compare { display: grid; gap: 8px; margin: 0 0 14px; }
+.insp-compare > div { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--sunk); }
+.insp-compare dt { color: var(--muted); font-size: 12px; font-weight: 650; line-height: 1.5; }
+.insp-compare dd { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.insp-size { margin: 0; }
+.insp-size .meter-text { font-size: 14px; gap: 7px; }
+.insp-kinds { display: grid; gap: 6px; margin-top: 10px; }
+.kinds-caption { color: var(--muted); font-size: 12px; }
+.insp-cta { margin: 14px 0 0; }
+.insp-section { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); }
+.workbench .insp-section h2 { margin: 0 0 10px; font-size: 13px; line-height: 1.3; font-weight: 650; }
+.insp-goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.insp-goals li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 6px 8px; margin: 0 -8px; border-radius: var(--r-sm); }
+.insp-goals li.is-on { background: var(--accent-bg); }
+.insp-goals .intent-no { margin-top: 1px; min-width: 20px; height: 20px; border-radius: 10px; font-size: 11px; }
+.insp-goals .intent-no.is-house { background: var(--sunk); color: var(--muted); border: 1px solid var(--rule-strong); }
+.insp-goal-text { display: grid; gap: 2px; min-width: 0; }
+.insp-goal-title { font-size: 13.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.insp-goal-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-size: 12.5px; }
+.insp-goal-files { color: var(--muted); font-size: 12px; }
+.insp-goal-actions { display: contents; }
+.insp-goal-actions a { text-decoration: none; }
+.insp-goal-actions a:hover { text-decoration: underline; }
+.insp-goal-actions a:first-child { color: var(--muted); }
+.insp-goal-actions a:first-child:hover { color: var(--accent); }
+.insp-files { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.insp-files a { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 6px 8px; margin: 0 -8px; border-radius: var(--r-sm); color: var(--ink); text-decoration: none; }
+.insp-files a:hover { background: var(--sunk); }
+.insp-files a:hover .insp-file-base { color: var(--accent-ink); }
+.insp-file { min-width: 0; display: flex; align-items: baseline; gap: 6px; overflow: hidden; white-space: nowrap; }
+.insp-file-base { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 550; }
+.insp-file-dir { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: 11.5px; }
+.insp-files .meter { width: 112px; gap: 4px; }
+.insp-files .meter-text { justify-content: flex-end; font-size: 11.5px; gap: 5px; }
+.insp-all { margin-top: 4px; }
+.insp-all > .disclosure { min-height: 30px; font-size: 13px; }
+.insp-all > .disclosure-body { padding: 0; }
+.insp-conn + .insp-conn { margin-top: 12px; }
+.workbench .insp-conn h3 { margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.insp-conn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.insp-conn li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 13.5px; }
+.insp-conn li > a, .conn-name > a { font-weight: 550; }
+.conn-where { color: var(--muted); font-size: 12.5px; }
+.conn-label { color: var(--muted); font-size: 12.5px; }
+.insp-conn .chip { height: 18px; font-size: 11px; }
+.insp-conn li.conn-removed > :not(.chip) { text-decoration: line-through; }
+.insp-comment { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--rule); }
+
+/* Zooming: the clicked box grows into the canvas where the browser can. */
+::view-transition-group(arch-zoom) { animation-duration: .2s; animation-timing-function: var(--ease); }
+::view-transition-old(arch-zoom), ::view-transition-new(arch-zoom) { height: 100%; object-fit: cover; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; }
+
+/* ---------- narrower screens ---------- */
+@media (max-width: 1359px) {
+  .arch { --outline-w: 240px; --insp-w: 300px; }
+  .arch-head, .arch-stage { padding-inline: 20px; }
+  .arch-filebar { margin-inline: -20px; padding-inline: 20px; }
+  .arch-inspector { padding-inline: 18px; }
+  .ol-hint { display: none; }
+}
+@media (max-width: 1439px) { .arch-goals-label { display: none; } }
+/* Below 1100px the page scrolls as one, under one sticky row: Browse, Up, the goal menu and a
+   switch between the picture (or file) and What changed here, as the Review steps do on phones. */
+@media (max-width: 1099px) {
+  .arch-pane { overflow: auto; }
+  .arch { height: auto; display: block; }
+  .arch-rail, .ol-title .arch-pane-btn, .insp-head .arch-pane-btn, .arch-head .arch-up, .arch-goals { display: none; }
+  .arch-bar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 6px; height: 46px; padding: 0 20px; border-bottom: 1px solid var(--rule); background: var(--surface); }
+  .arch-bar-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 36px; padding: 0 9px; border: 1px solid var(--rule-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: 600 13px/1 var(--body); text-decoration: none; cursor: pointer; }
+  .arch-bar-btn:hover { background: var(--sunk); text-decoration: none; }
+  .arch-bar-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-ink); }
+  .arch-bar-btn .intent-no { min-width: 20px; height: 20px; border-radius: 10px; font-size: 11px; }
+  .arch-caret { width: 5px; height: 5px; margin: -3px 1px 0 1px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); opacity: .7; }
+  .arch-tabs { display: inline-flex; gap: 2px; margin-left: auto; padding: 2px; border: 1px solid var(--rule); border-radius: var(--r-sm); background: var(--sunk); }
+  .arch-tab { height: 30px; padding: 0 11px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font: 600 13px/1 var(--body); white-space: nowrap; cursor: pointer; }
+  .arch-tab[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1), 0 0 0 1px var(--rule); }
+  .arch-menu { position: absolute; z-index: 7; top: calc(100% + 4px); left: 20px; width: min(380px, calc(100% - 40px)); max-height: 60vh; overflow: auto; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--rule-strong); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-2); }
+  .arch-menu a { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); color: var(--ink); font-size: 14px; line-height: 1.35; text-decoration: none; }
+  .arch-menu a:hover { background: var(--sunk); }
+  .arch-menu a[aria-current] { background: var(--accent-bg); color: var(--accent-ink); font-weight: 600; }
+  .arch-menu .intent-no { flex: none; margin-top: 0; min-width: 20px; height: 20px; border-radius: 10px; font-size: 11px; }
+  .arch-menu .intent-no.is-house, .arch-bar-btn .intent-no.is-house { background: var(--sunk); color: var(--muted); border: 1px solid var(--rule-strong); }
+  .arch-menu-all { padding-left: 30px; }
+  .arch-outline[data-folded] { display: none; }
+  .arch-outline { display: none; margin: 8px 20px 0; max-height: 60vh; border: 1px solid var(--rule); border-radius: var(--r-md); }
+  .arch-outline.is-open { display: block; }
+  .arch-canvas { display: block; }
+  .arch-stage { overflow: visible; }
+  .arch-stage[data-zoomable] { padding-bottom: 20px; }
+  .arch-stage-foot { position: static; padding: 0 20px 20px; pointer-events: auto; }
+  .arch-zoom { display: none; }
+  .level-figure .graph { overflow-x: auto; }
+  .arch-filebar { top: 46px; }
+  .arch-inspector, .arch-inspector[data-folded] { display: block; border-left: 0; padding: 18px 20px 48px; }
+  .arch[data-tab="main"] .arch-inspector, .arch[data-tab="details"] .arch-stage, .arch[data-tab="details"] .arch-stage-foot { display: none; }
+  .insp-head { display: none; }
+  .arch-pane:has(.arch[data-tab="details"]) { background: var(--surface); }
+}
+.arch-tab-short { display: none; }
+/* Phones keep the words on Browse and Up; the details tab says it in one word. The narrowest
+   keep the icon of Up only. */
+@media (max-width: 519px) { .arch-tab-long { display: none; } .arch-tab-short { display: inline; } }
+@media (max-width: 379px) { .arch-bar a.arch-bar-btn .arch-bar-label { display: none; } }
+@media (max-width: 699px) {
+  .arch-bar { height: 52px; padding: 0 12px; gap: 6px; }
+  .arch-menu { left: 12px; width: calc(100% - 24px); }
+  .arch-bar-btn { padding: 0 8px; gap: 4px; }
+  .arch-tab { padding: 0 9px; }
+  .arch-outline { margin-inline: 12px; }
+  .arch-head { padding: 8px 16px 10px; }
+  .arch-nav { display: none; }
+  .arch-titlebar { margin-top: 0; }
+  .arch-heading { gap: 0 10px; }
+  .workbench .arch-heading h1 { font-size: 19px; }
+  .arch-heading h1 .chip { height: 20px; font-size: 11.5px; }
+  .arch-kind { font-size: 12.5px; }
+  .arch-banner { gap: 6px 10px; }
+  .arch-banner-compare { padding-left: 0; }
+  /* The one-row banner stacks: the title wraps, its actions go under it. */
+  .arch-banner.is-row { grid-template-columns: minmax(0, 1fr); padding-block: 7px; }
+  .arch-banner.is-row .arch-banner-title { align-items: flex-start; }
+  .arch-banner.is-row .arch-banner-title .intent-no { margin-top: -1px; }
+  .arch-banner.is-row .arch-banner-actions { flex-wrap: wrap; margin-left: 22px; }
+  .arch-banner-more { padding-left: 6px; }
+  /* Tap targets: every action in the banner is at least 32px tall, with room between them. */
+  .arch-banner.is-row .arch-banner-actions { gap: 6px 8px; margin-top: 2px; }
+  .arch-banner-more, .arch-banner-read, .arch-banner-clear { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: var(--r-sm); }
+  .arch-banner-more { margin-left: -10px; }
+  .arch-banner-read { background: color-mix(in srgb, var(--surface) 70%, transparent); text-decoration: none; }
+  .arch-stage { padding: 16px 16px 28px; }
+  .arch-stage-foot { padding-inline: 24px; }
+  /* On a phone the file bar scrolls away with the page: only the row above it sticks. */
+  .arch-filebar { position: static; margin: -16px -16px 16px; padding: 8px 16px; gap: 8px; backdrop-filter: none; background: var(--paper); }
+  .arch-filebar .shot-switch { height: 36px; }
+  .arch-filebar .btn { height: 36px; min-height: 36px; }
+  .arch-filebar .seg-btn, .arch-filebar-all .btn { padding-inline: 8px; }
+  .arch-inspector { padding: 16px 16px 40px; }
+  .arch-cards { grid-template-columns: minmax(0, 1fr); }
+  .arch-change { padding: 14px 14px 12px; }
+  .arch-change .excerpt { margin-inline: -6px; }
+  /* Code keeps its lines: it scrolls sideways inside its block instead of wrapping. */
+  .arch .diff .code { white-space: pre; overflow-wrap: normal; }
+}
+
+/* A level on a phone: a column of boxes instead of the picture. */
+.level-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 0; padding: 0; }
+.level-list .node.lv { position: relative; width: auto; height: auto; }
+.level-list .node.lv .lv-link { position: relative; inset: auto; }
+.level-list .lv-desc { white-space: normal; }
+.level-around { margin: 16px 0 4px; font-size: 13.5px; }
+.level-around span:first-child { margin-right: 6px; color: var(--muted); font-weight: 600; }
+.level-links { margin-top: 8px; }
+.level-links .graph-list { margin-top: 0; }
+.level-links .chip { height: 18px; font-size: 11px; margin-left: 4px; }
+.insp-file-kind { color: var(--muted); font-size: 12px; }

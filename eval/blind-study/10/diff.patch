@@ -1,0 +1,122 @@
+diff --git a/tests/compliance/boolean.json b/tests/compliance/boolean.json
+index 60635acbf0e5b4c46fc6ae6a06e9e5db333db47c..f663dccb58f09abfc6452269883fdcdf5eb4c840 100644
+--- a/tests/compliance/boolean.json
++++ b/tests/compliance/boolean.json
+@@ -76,7 +76,8 @@
+       "False": false,
+       "Number": 5,
+       "EmptyList": [],
+-      "Zero": 0
++      "Zero": 0,
++      "ZeroFloat": 0.0
+     },
+     "cases": [
+       {
+@@ -198,6 +199,14 @@
+       {
+         "expression": "!!Zero",
+         "result": true
++      },
++      {
++        "expression": "Zero || Number",
++        "result": 0
++      },
++      {
++        "expression": "ZeroFloat || Number",
++        "result": 0.0
+       }
+     ]
+   },
+diff --git a/tests/compliance/filters.json b/tests/compliance/filters.json
+index 5b9f52b1159a0f3071be5374f5d70b128148449f..88b6defdaa7dd6c3d1c8e2123df244d7165b80b1 100644
+--- a/tests/compliance/filters.json
++++ b/tests/compliance/filters.json
+@@ -265,6 +265,88 @@
+       }
+     ]
+   },
++  {
++    "given": {"foo": [
++      {"key": true},
++      {"key": false},
++      {"key": 0},
++      {"key": 0.0},
++      {"key": 1},
++      {"key": 1.0},
++      {"key": [0]},
++      {"key": null},
++      {"key": [1]},
++      {"key": []},
++      {"key": {}},
++      {"key": {"a":2}}
++    ]},
++    "cases": [
++      {
++        "expression": "foo[?key == `true`]",
++        "result": [{"key": true}]
++      },
++      {
++        "expression": "foo[?key == `false`]",
++        "result": [{"key": false}]
++      },
++      {
++        "expression": "foo[?key]",
++        "result": [
++          {"key": true},
++          {"key": 0},
++          {"key": 0.0},
++          {"key": 1},
++          {"key": 1.0},
++          {"key": [0]},
++          {"key": [1]},
++          {"key": {"a": 2}}
++        ]
++      },
++      {
++        "expression": "foo[? !key]",
++        "result": [
++          {"key": false},
++          {"key": null},
++          {"key": []},
++          {"key": {}}
++        ]
++      },
++      {
++        "expression": "foo[? !!key]",
++        "result": [
++          {"key": true},
++          {"key": 0},
++          {"key": 0.0},
++          {"key": 1},
++          {"key": 1.0},
++          {"key": [0]},
++          {"key": [1]},
++          {"key": {"a": 2}}
++        ]
++      },
++      {
++        "expression": "foo[? `true`]",
++        "result": [
++          {"key": true},
++          {"key": false},
++          {"key": 0},
++          {"key": 0.0},
++          {"key": 1},
++          {"key": 1.0},
++          {"key": [0]},
++          {"key": null},
++          {"key": [1]},
++          {"key": []},
++          {"key": {}},
++          {"key": {"a":2}}
++        ]
++      },
++      {
++        "expression": "foo[? `false`]",
++        "result": []
++      }
++    ]
++  },
+   {
+     "given": {"reservations": [
+       {"instances": [

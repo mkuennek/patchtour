@@ -1,0 +1,6 @@
+Project: pallets/click
+Origin: https://github.com/pallets/click
+Base: 5e7cf6b6db197de4259e91b299bd4313beb481b4
+Head: c4dd0cd968f61d0ee7a163af810bd695ed893ec3
+Complexity: small
+Diff: https://github.com/pallets/click/compare/5e7cf6b6db197de4259e91b299bd4313beb481b4...c4dd0cd968f61d0ee7a163af810bd695ed893ec3

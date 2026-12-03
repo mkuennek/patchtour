@@ -1,0 +1,7 @@
+JMESPath wählt Daten aus JSON-Dokumenten aus. Die Änderung ergänzt neun Beispiele mit erwarteten Ergebnissen in der Testsuite. Der vorhandene Testläufer führt sie aus. Die Suchimplementierung selbst wurde nicht geändert.
+
+In `tests/compliance/boolean.json` war die doppelte Verneinung der ganzzahligen Null bereits abgedeckt. Zwei neue Fälle prüfen die Wahl zwischen einem Wert und dem Ersatzwert `5`. Sowohl `0` als auch `0.0` liefern jeweils den ursprünglichen Wert.
+
+In `tests/compliance/filters.json` prüfen sieben Abfragen dieselben zwölf neuen Datensätze. Beim direkten Vergleich mit `true` oder `false` wird nur der jeweils passende boolesche Wert ausgewählt. Die Zahlen Null und Eins erfüllen keinen der beiden Vergleiche. Dient das Feld selbst als Filterbedingung, zählen `true`, beide Nullen, die Einsen sowie nichtleere Listen und Objekte als wahr. Die Verneinung wählt `false`, `null` und leere Listen und Objekte aus. Doppelte Verneinung ergibt wieder die ursprüngliche Auswahl. Die konstante Bedingung `true` behält alle zwölf Datensätze, `false` keinen.
+
+Separat steigen die bestandenen Prüfungen von 57 auf 59 beziehungsweise von 73 auf 80. Eine leere Testgruppe wird jeweils vor und nach der Änderung übersprungen. Der Gesamtlauf scheitert unter Python 3.14 in beiden Revisionen. Der erste Fehler tritt beim zufälligen Auswählen von Wörterbuchschlüsseln zum Leeren des Parser-Caches auf. Ein erfolgreicher Gesamtlauf ist damit nicht belegt.

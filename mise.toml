@@ -1,0 +1,15 @@
+[tools]
+node = "26.13.1"
+"npm:skills" = "1.9.0"
+
+[tasks.deploy]
+description = "Link the local CLI and refresh the patchtour agent skill"
+run = '''
+set -eu
+repo="$PWD"
+mkdir -p "$HOME/.local/bin"
+ln -sf "$repo/bin/patchtour.js" "$HOME/.local/bin/patchtour"
+# The universal agent installs into .agents/skills relative to the working directory.
+cd "$HOME"
+skills add "$repo" --skill patchtour --yes --agent universal
+'''

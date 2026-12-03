@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "repo": "cm-blind-jmes",
+  "root": "/tmp/cm-blind-jmes",
+  "base": "48a0295^",
+  "head": "48a0295",
+  "branch": "",
+  "baseSha": "f24f04be6ab3025f3f3fd9cbbe8529a0c9a418ab",
+  "headSha": "48a029549ea8c74561fe10c9f4062c1a10cc4da0",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T21:58:14.452Z",
+  "commits": [
+    {
+      "sha": "48a0295",
+      "subject": "Add additional compliance tests for verifying float/boolean correctness"
+    }
+  ],
+  "files": [
+    {
+      "path": "tests/compliance/boolean.json",
+      "status": "modified",
+      "additions": 10,
+      "deletions": 1,
+      "hunks": [
+        {
+          "ref": "tests/compliance/boolean.json#1",
+          "lines": [
+            76,
+            83
+          ],
+          "additions": 2,
+          "deletions": 1
+        },
+        {
+          "ref": "tests/compliance/boolean.json#2",
+          "lines": [
+            199,
+            212
+          ],
+          "additions": 8,
+          "deletions": 0
+        }
+      ]
+    },
+    {
+      "path": "tests/compliance/filters.json",
+      "status": "modified",
+      "additions": 82,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "tests/compliance/filters.json#1",
+          "lines": [
+            265,
+            352
+          ],
+          "additions": 82,
+          "deletions": 0
+        }
+      ]
+    }
+  ]
+}

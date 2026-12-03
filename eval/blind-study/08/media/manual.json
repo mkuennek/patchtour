@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "manual",
+  "command": "/home/admin/.local/share/mise/installs/node/24.22.0/bin/node -e 'const fs = require('\\''node:fs'\\''); for(const folder of ['\\''docs'\\'', '\\''docs/zh-CN'\\'']) { for(const f of fs.readdirSync(folder).filter(f => /deprecated|不再推荐/.test(f))) console.log(f, fs.readFileSync(folder+'\\''/'\\''+f, '\\''utf8'\\'').includes('\\''InvalidOptionArgumentError'\\'')); }'",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:56:26.576Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 20,
+    "output": "deprecated.md true\n不再推荐使用的功能.md true",
+    "lines": 2,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 15,
+    "output": "deprecated.md false\n不再推荐使用的功能.md false",
+    "lines": 2,
+    "cut": 0
+  }
+}

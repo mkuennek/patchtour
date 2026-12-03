@@ -1,0 +1,324 @@
+/* Summary (route #/): the management summary. Owned by the Summary area; use the tokens
+   documented at the top of app.css. Layout follows the width of the summary itself (a
+   container query), so the same rules serve the full page, a narrow window and the peek. */
+.workbench.is-overview { grid-template-columns: minmax(0, 1fr); background: var(--paper); }
+/* A file peek beside the summary; on a phone it takes the whole width (app.css). */
+@media (min-width: 700px) { .workbench.has-peek { grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); } }
+.story-pane { grid-area: 1 / 1; overflow-y: auto; padding: 24px 32px; background: var(--paper); }
+.storyboard { overflow-wrap: anywhere; }
+.summary { container: summary-pane / inline-size; max-width: 1120px; margin-inline: auto; padding-block: 0 48px; }
+/* Plain: one calm editorial column, goals first. */
+.summary.is-plain { max-width: 820px; }
+.summary :is(h1, h2, h3) { text-wrap: balance; }
+.summary h1:focus-visible { outline: none; }
+
+/* A. Hero: what the change is for. */
+.sum-eyebrow { margin: 0 0 6px; color: var(--muted); font: 600 13px/1.4 var(--body); }
+.sum-byline { font-weight: 500; }
+.sum-source { font: 500 12px/1.4 var(--mono); color: var(--faint); }
+.sum-sep { margin-inline: 7px; color: var(--faint); font-weight: 400; }
+.summary h1 { max-width: 44ch; font-size: var(--fs-2xl); line-height: 1.15; font-weight: 700; letter-spacing: -.025em; }
+.summary .overview-why { margin: 10px 0 0; max-width: 70ch; font-size: 17px; line-height: 1.55; color: color-mix(in srgb, var(--ink) 84%, var(--muted)); text-wrap: pretty; }
+.sum-hero .reading-details { margin-top: 2px; }
+.sum-hero .disclosure { min-height: 30px; font-size: 14px; }
+.sum-hero .disclosure-body .overview-why { margin-top: 0; font-size: 16px; }
+/* The page's one obvious next step, with what awaits beside it. */
+.sum-start { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; }
+.sum-start .btn { min-height: 40px; padding-inline: 18px; font-size: 15px; }
+.sum-start-note { margin: 0 0 0 4px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* B. At a glance: four fact tiles. */
+.sum-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; padding: 0; list-style: none; }
+.sum-fact { min-width: 0; }
+.sum-fact-box { position: relative; display: flex; flex-direction: column; height: 100%; padding: 12px 16px 13px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-md); box-shadow: var(--shadow-1); color: var(--ink); text-decoration: none; font-size: 13px; line-height: 1.45; }
+a.sum-fact-box:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--rule)); }
+a.sum-fact-box::after { content: "→" / ""; position: absolute; top: 12px; right: 14px; color: var(--faint); font-size: 14px; transition: transform .14s var(--ease), color .14s var(--ease); }
+a.sum-fact-box:hover::after { color: var(--accent); transform: translateX(2px); }
+.sum-fact-label { color: var(--muted); font: 600 12px/1.3 var(--body); letter-spacing: .01em; }
+.sum-fact-value { margin: 4px 0 1px; font: 700 22px/1.15 var(--body); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sum-fact.is-loud .sum-fact-value { color: var(--heat); }
+.sum-fact-text { color: var(--ink); }
+.sum-fact-only { margin-top: 6px; font-size: 15px; font-weight: 600; }
+.sum-fact-note { margin-top: auto; padding-top: 4px; color: var(--muted); font-size: 12px; }
+.sum-fact-text + .sum-fact-note { padding-top: 6px; }
+.sum-fact-sub { color: var(--muted); }
+.sum-kind { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sum-list { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.sum-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; vertical-align: .05em; }
+.sum-sev-high { background: var(--heat); }
+/* One shape for every severity; the word beside it carries the meaning. */
+.sum-sev-medium { background: color-mix(in srgb, var(--heat) 50%, var(--surface)); }
+.sum-sev-low { background: var(--same); }
+/* The kinds bar (app.css) under the size: thinner, in separate rounded steps. */
+.sum-fact .kinds-bar { height: 4px; margin: 8px 0 0; border-radius: 0; overflow: visible; }
+.sum-fact .kinds-bar > span { min-width: 3px; border-radius: 2px; }
+
+/* B'. Plain: no facts at all; the action and its short note sit right under the lead. */
+.summary.is-plain .sum-start { margin-top: 22px; }
+/* The goals' heading carries their count, the same quiet chip as "Other problems 5". */
+.sum-goals-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.sum-goals-h .sum-subcount { font-weight: 600; letter-spacing: 0; }
+
+/* C. One column, goals first: the goals, then (Code) every problem and what it does not do. */
+.sum-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 32px; }
+.summary.is-plain .sum-body { margin-top: 40px; gap: 28px; }
+.sum-section { scroll-margin-top: 16px; min-width: 0; }
+.sum-section h2 { margin: 0 0 12px; font-size: var(--fs-lg); line-height: 1.3; font-weight: 680; letter-spacing: -.015em; }
+.sum-section h2:focus-visible { outline: none; }
+.sum-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+.sum-section-head h2 { margin: 0; }
+.sum-head-link { font-size: 14px; font-weight: 550; text-decoration: none; }
+.sum-head-link:hover { text-decoration: underline; }
+.sum-section-lead { margin: -6px 0 12px; color: var(--muted); font-size: 13px; }
+
+/* Goal cards: one surface, a row per goal; Before and Now line up across rows. */
+.sum-goal-list { margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
+.sum-goal { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; padding: 16px 20px 6px; }
+.sum-goal + .sum-goal { border-top: 1px solid var(--rule); }
+.sum-goal.is-current { box-shadow: inset 3px 0 0 var(--accent); }
+.sum-goal > :is(h3, dl), .sum-goal .disclosure-body { grid-column: 1 / -1; }
+.sum-goal-title { display: flex; align-items: baseline; gap: 10px; font-size: 16px; line-height: 1.35; font-weight: 650; letter-spacing: -.01em; }
+.sum-goal-title .intent-no { flex: none; min-width: 20px; height: 20px; border-radius: 10px; font-size: 11.5px; vertical-align: 0; transform: translateY(-1px); }
+.sum-compare { margin: 8px 0 0 30px; font-size: 14px; line-height: 1.5; }
+.sum-compare > div { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 10px; }
+.sum-compare > div + div { margin-top: 4px; }
+.sum-compare dt { padding-top: 2px; color: var(--faint); font: 600 11px/1.6 var(--body); letter-spacing: .05em; text-transform: uppercase; }
+.sum-compare dd { margin: 0; }
+.sum-compare div:first-child dd { color: var(--muted); }
+.sum-goal-meta { display: flex; flex-wrap: wrap; align-items: baseline; margin: 8px 0 0 30px; min-width: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.sum-goal-meta .sum-sep { margin-inline: 6px; }
+.sum-meta-item { white-space: nowrap; }
+.sum-meta-item:first-child { white-space: normal; }
+.sum-where { color: color-mix(in srgb, var(--ink) 70%, var(--muted)); }
+.sum-heat { color: var(--heat); font-weight: 600; }
+.sum-goal-more { display: contents; }
+.sum-goal-more > .disclosure { align-self: end; width: auto; min-height: 32px; margin: 4px -4px 0 0; padding: 4px 6px; flex-direction: row-reverse; gap: 6px; font-size: 13px; color: var(--accent); white-space: nowrap; }
+.sum-goal-more > .disclosure::before { transform: translateY(-2px) rotate(135deg); }
+.sum-goal-more > .disclosure[aria-expanded="true"]::before { transform: translateY(1px) rotate(-45deg); }
+/* Plain: one card per goal, Before and Now in plain sight; the whole card opens the goal. */
+.sum-goal.is-card { display: block; position: relative; padding: 16px 20px 16px; }
+.sum-goal.is-card:first-child { border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.sum-goal.is-card:last-child { border-radius: 0 0 var(--r-lg) var(--r-lg); }
+.sum-goal.is-card:only-child { border-radius: var(--r-lg); }
+.sum-goal.is-card.is-link { cursor: pointer; transition: background-color .14s var(--ease); }
+.sum-goal.is-card.is-link:hover { background: color-mix(in srgb, var(--sunk) 55%, var(--surface)); }
+.sum-goal.is-card .sum-goal-title { flex-wrap: wrap; row-gap: 4px; }
+.sum-goal-link { color: inherit; text-decoration: none; border-radius: 3px; }
+.sum-goal.is-card.is-link:hover .sum-goal-link { color: var(--accent); }
+.sum-goal-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.sum-goal-go { margin-left: auto; padding-left: 8px; color: var(--faint); font-weight: 500; transition: transform .14s var(--ease), color .14s var(--ease); }
+.sum-goal-go.is-code { font-size: 13px; white-space: nowrap; }
+.sum-goal.is-card.is-link:hover .sum-goal-go { color: var(--accent); transform: translateX(2px); }
+/* A goal's problems, one quiet pill; their detail waits on the goal's page. */
+.sum-goal-problems { align-self: center; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--sunk); color: var(--muted); font: 600 11.5px/1.5 var(--body); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* The worst problem sets the pill: a high one fills it, medium is a tinted outline, low stays quiet. */
+.sum-goal-problems.tone-high { border-color: var(--heat); background: var(--heat); color: var(--surface); }
+.sum-goal-problems.tone-medium { border-color: color-mix(in srgb, var(--heat) 40%, var(--rule)); background: var(--surface); color: color-mix(in srgb, var(--heat) 85%, var(--ink)); }
+.sum-goal-problems .sum-sep { margin-inline: 5px; color: inherit; opacity: .7; }
+.sum-goal.is-card .sum-compare { margin-top: 10px; }
+/* Plain: room around each goal, a muted Before and a crisp Now. */
+.summary.is-plain .sum-goal.is-card { padding: 20px 24px; }
+.summary.is-plain .sum-goal.is-card .sum-compare { margin-top: 12px; font-size: 14.5px; line-height: 1.55; }
+.summary.is-plain .sum-compare > div + div { margin-top: 6px; }
+.summary.is-plain .sum-compare div:first-child dd { color: var(--muted); }
+.summary.is-plain .sum-compare div:last-child dd { color: var(--ink); }
+.summary.is-plain .sum-compare div:last-child dt { color: var(--muted); }
+.sum-goal.is-card .sum-goal-links { margin: 10px 0 0 30px; }
+.sum-goal .disclosure-body { margin: 8px 0 10px 30px; padding: 14px 16px; background: var(--sunk); border: 1px solid var(--rule); border-radius: var(--r-md); }
+.sum-goal-links { position: relative; display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 0; font-size: 14px; font-weight: 550; }
+.goal-preview > div > .sum-goal-links:first-child { margin-top: 0; }
+.sum-goal-links .link { font-size: 14px; text-decoration: none; }
+.sum-goal-links .link:hover { text-decoration: underline; }
+.goal-preview { display: grid; gap: 12px; }
+.goal-preview.has-picture { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.goal-preview .story-picture { height: 170px; background: var(--surface); }
+#app[data-depth="code"] .goal-preview { gap: 8px; }
+.story-problem { margin: 0 0 4px; font-size: 13px; }
+.story-problem a { color: var(--heat); }
+.story-files { margin: 0; padding: 4px 0; list-style: none; font-size: 12px; line-height: 1.5; }
+.story-files li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding-block: 1px; }
+.story-files a { font-family: var(--mono); }
+.story-files span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.story-files span span { white-space: nowrap; }
+
+/* Routine edits: one quiet row under the goals. */
+.sum-routine { margin: 10px 0 0; padding: 0 20px; color: var(--muted); font-size: 13px; }
+.sum-routine-label { color: var(--ink); font-weight: 600; }
+.sum-routine-meta { white-space: nowrap; }
+/* The routine edits row opens its Code step and wraps long titles. */
+.sum-routine.is-line { margin-top: 6px; padding: 0; }
+.sum-routine-row { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 0 5px; min-height: 32px; padding: 6px 14px 6px 20px; border-radius: var(--r-md); color: inherit; text-decoration: none; line-height: 20px; }
+.sum-routine-row > * { flex: none; white-space: nowrap; }
+.sum-routine-row > .sum-routine-title { flex: 0 1 auto; min-width: 0; white-space: normal; font-size: 14px; color: var(--ink); }
+.sum-routine-go { margin-left: auto; padding-left: 10px; color: var(--faint); transition: transform .14s var(--ease), color .14s var(--ease); }
+a.sum-routine-row:hover { background: color-mix(in srgb, var(--sunk) 60%, transparent); color: var(--ink); }
+a.sum-routine-row:hover .sum-routine-go { color: var(--accent); transform: translateX(2px); }
+a.sum-routine-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.reading-details.sum-routine > .disclosure { min-height: 32px; padding-inline: 0; color: var(--muted); font-weight: 400; }
+.reading-details.sum-routine > .disclosure:hover { color: var(--ink); }
+.reading-details.sum-routine > .disclosure-body { padding: 4px 0 8px 22px; }
+.overview-housekeeping .story-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 24px; }
+
+/* Plain stays calm: flat goal cards, quiet badges and counts. */
+.summary.is-plain .sum-goal-list { box-shadow: none; }
+.summary.is-plain .sum-routine-meta .sum-heat { color: var(--muted); }
+/* Plain: the routine edits as one quiet line below the goals' boundaries. */
+.summary.is-plain .sum-body > .sum-routine.is-line { margin-top: -12px; }
+.summary.is-plain .sum-routine-row { padding-left: 0; }
+.summary.is-plain .sum-routine-label { color: var(--muted); font-weight: 550; }
+.summary.is-plain .sum-routine-row > .sum-routine-title { font-size: 13px; color: var(--muted); }
+.summary.is-plain .intent-no { background: var(--sunk); color: var(--muted); }
+
+/* A count beside a heading: the same quiet chip everywhere. */
+.sum-subcount { padding: 1px 7px; border-radius: 999px; background: var(--sunk); border: 1px solid var(--rule); color: var(--muted); font: 600 11.5px/1.4 var(--body); font-variant-numeric: tabular-nums; }
+/* Plain: the problems no goal owns, right under the routine edits. Code: every problem, ranked. */
+.sum-loose { margin-top: 20px; }
+.sum-loose-h { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+.sum-all-problems .sum-section-lead { margin-top: -4px; }
+.sum-problems { margin: 0; padding: 0; list-style: none; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-md); overflow: hidden; }
+.sum-problems li + li { border-top: 1px solid var(--rule); }
+.sum-problem { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 10px; padding: 10px 14px; color: var(--ink); text-decoration: none; font-size: 13.5px; line-height: 1.4; }
+.sum-problem:hover { background: var(--sunk); }
+.sum-problem:hover .sum-problem-title { text-decoration: underline; text-decoration-thickness: from-font; text-underline-offset: .18em; }
+.sum-problem:focus-visible { outline-offset: -2px; border-radius: 0; }
+.sum-problem .severity { justify-self: start; padding: 2px 7px; font-size: 11px; vertical-align: 0; }
+.sum-problem-goal { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+.sum-more > .disclosure { min-height: 32px; font-size: 13px; }
+.sum-more > .disclosure-body { padding: 4px 0 0; }
+
+/* What it does not do. */
+.sum-limits { margin-top: 32px; }
+.sum-body > .sum-limits { margin-top: 0; }
+/* Plain: one click away, a quiet line under the goals. */
+.sum-limits.is-folded .sum-limits-fold > .disclosure { min-height: 32px; color: var(--muted); font-size: 14px; font-weight: 550; }
+.sum-limits.is-folded .sum-limits-fold > .disclosure:hover { color: var(--ink); }
+.sum-limits.is-folded .disclosure-body { padding: 6px 0 0 22px; }
+.sum-limits h2 { font-size: 15px; }
+.sum-limits ul { margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; color: color-mix(in srgb, var(--ink) 80%, var(--muted)); }
+.sum-limits li { position: relative; padding-left: 18px; }
+.sum-limits li + li { margin-top: 8px; }
+.sum-limits li::before { content: ""; position: absolute; left: 2px; top: .7em; width: 8px; height: 1.5px; background: var(--faint); }
+
+/* The whole-change picture (Code). */
+.overview-picture { margin: 40px 0 0; min-width: 0; padding: 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
+.overview-picture figcaption { margin-bottom: 12px; color: var(--ink); font: 650 15px/1.4 var(--body); }
+.overview-picture .lane-name, .overview-picture .lane .flow-step:not(.ch-new, .ch-changed, .ch-moved, .ch-removed), .overview-picture .flow-fails { background: var(--surface); }
+
+/* D. Where the change lands: one tile per part. */
+.sum-parts { margin-top: 48px; }
+.sum-part-grid { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.sum-part { display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 14px 16px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--r-md); box-shadow: var(--shadow-1); color: var(--ink); text-decoration: none; }
+.sum-part:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--rule)); }
+.sum-part:hover .sum-part-name { color: var(--accent); }
+.sum-part-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.sum-part-name { font: 650 15px/1.35 var(--body); letter-spacing: -.01em; }
+.sum-part-tech { margin-top: -2px; color: var(--muted); font-size: 12px; }
+/* The change meter (app.css) in a tile: running text over a sunk track of rounded steps. */
+.sum-part .meter { margin-top: 6px; }
+.sum-part .meter-text { display: block; font: inherit; font-size: 12.5px; white-space: normal; }
+.sum-part .meter-text .lines-delta { display: inline; }
+.sum-part .meter-files { color: inherit; font-weight: inherit; }
+.sum-part .meter-sep { margin-inline: 5px; }
+.sum-part .meter-track { background: var(--sunk); overflow: visible; }
+.sum-part .meter-bar { gap: 2px; overflow: visible; border-radius: 0; }
+.sum-part .meter-bar > span { min-width: 2px; border-radius: 2px; }
+.sum-part-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 20px; margin-top: auto; padding-top: 8px; font-size: 12.5px; }
+.sum-part-foot:empty { display: none; }
+/* Plain names the part and the goals that touch it; Code adds its size. */
+.sum-all-goals { color: var(--muted); }
+.sum-unchanged { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+/* One changed part: a single strip across the page (name | size and bar | goals and problems)
+   instead of one tile in a half-empty row. A narrow summary stacks it like any tile. */
+.sum-part-grid.is-single { --cols: 1 !important; }
+@container summary-pane (min-width: 561px) {
+  .sum-part-grid.is-single .sum-part { display: grid; grid-template-columns: minmax(0, max-content) minmax(160px, 1fr) minmax(0, max-content); align-items: center; gap: 2px 28px; padding: 13px 18px; }
+  .sum-part-grid.is-single .sum-part-head { grid-area: 1 / 1; }
+  .sum-part-grid.is-single .sum-part-tech { grid-area: 2 / 1; margin-top: 0; }
+  .sum-part-grid.is-single .meter { grid-area: 1 / 2 / span 2; flex-direction: row; align-items: center; gap: 14px; margin-top: 0; }
+  .sum-part-grid.is-single .meter-text { flex: none; white-space: nowrap; }
+  .sum-part-grid.is-single .meter-track { flex: 1 1 auto; max-width: 280px; }
+  .sum-part-grid.is-single .sum-part-foot { grid-area: 1 / 3 / span 2; justify-content: flex-end; margin-top: 0; padding-top: 0; }
+}
+
+/* E. Footer: who wrote this, the words used, and in Code what the map is missing. */
+.sum-foot { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 32px; margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--rule); }
+.sum-foot > .reading-details, .sum-foot > [data-word-list] { flex: 1 1 280px; max-width: 65ch; }
+.sum-foot > .thread { flex-basis: 100%; }
+.sum-foot .disclosure { min-height: 32px; color: var(--muted); font-size: 13px; }
+.sum-foot .disclosure:hover { color: var(--ink); }
+.sum-foot .words-used { margin-block: 0; border: 0; padding: 0; }
+.sum-foot .review-byline { margin-top: 0; }
+/* Plain: who wrote it and the comment, one quiet line. */
+.sum-foot-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; flex: 1 1 100%; }
+.sum-foot-line .review-byline { flex: 1 1 320px; margin: 0; }
+.sum-incomplete { color: var(--muted); font-size: 13px; }
+
+/* Storyboard pictures: a crop of a screenshot, a terminal ending, or a short list. */
+.story-picture { display: grid; grid-template-rows: minmax(0, 1fr) auto; align-self: start; min-width: 0; width: 100%; height: 100%; background: var(--sunk); border: 1px solid var(--rule); border-radius: var(--r-md); overflow: hidden; }
+.story-picture .picture-open { position: relative; z-index: 1; justify-self: end; margin: 0; padding: 2px 8px; }
+.story-shot { grid-template-rows: minmax(0, 1fr) 26px; }
+.story-frame { display: grid; place-items: center; min-height: 0; min-width: 0; }
+.story-terminal { grid-template-rows: auto minmax(0, 1fr) auto; background: var(--term); color: var(--term-ink); border-color: transparent; }
+.story-terminal-head { padding: 6px 10px; font: 12px/1.2 var(--mono); color: var(--term-dim); }
+.story-terminal-head strong { font-family: var(--body); text-transform: uppercase; letter-spacing: .05em; color: var(--term-ink); }
+.story-terminal pre { margin: 0; padding: 3px 10px; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.35 var(--mono); }
+.story-terminal pre > span { display: block; }
+.story-terminal .picture-open .link { color: var(--term-ink); }
+.story-terminal .picture-open .link:focus-visible { outline-color: var(--term-ink); }
+.story-run { padding: 10px 12px; grid-template-rows: 1fr auto; line-height: 1.4; }
+.story-run strong { font: 650 13px/1.3 var(--body); }
+.story-run p:not(.picture-open) { margin: .35rem 0 0; }
+
+/* Narrower summaries: a 1100px window, the peek beside a file, a phone. */
+@container summary-pane (max-width: 940px) {
+  .sum-part-grid { --cols: 3 !important; }
+}
+@container summary-pane (max-width: 760px) {
+  .sum-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sum-part-grid { --cols: 2 !important; }
+}
+@container summary-pane (max-width: 560px) {
+  .summary h1 { font-size: 24px; }
+  .summary .overview-why { font-size: var(--fs-md); }
+  .sum-facts { gap: 8px; margin-top: 20px; }
+  .sum-fact-box { padding: 12px 12px 13px; }
+  .sum-fact-value { font-size: 20px; }
+  .sum-body, .summary.is-plain .sum-body { margin-top: 32px; }
+  .sum-goal { grid-template-columns: minmax(0, 1fr); padding: 16px 14px 6px; }
+  .sum-goal.is-card { padding: 14px; }
+  /* Narrow: the badge and the title share the first line, the title wraps in its own column;
+     on a phone the problem pill and any decision drop below the title instead of squeezing it. */
+  .sum-goal.is-card .sum-goal-title { flex-wrap: nowrap; }
+  .sum-goal.is-card .sum-goal-link { flex: 1 1 0; min-width: 0; }
+  .sum-goal.is-card .sum-goal-title > .decision-tag, .sum-goal.is-card .sum-goal-problems { flex: none; }
+  .sum-goal.is-card .sum-goal-links { margin-left: 0; }
+  .sum-goal-more > .disclosure { justify-self: start; margin: 2px 0 0 26px; padding-inline: 0; flex-direction: row; }
+  .sum-compare, .sum-goal-meta { margin-left: 0; }
+  .sum-compare > div { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .sum-compare > div + div { margin-top: 8px; }
+  .sum-goal .disclosure-body { margin-left: 0; padding: 12px; }
+  .goal-preview.has-picture { grid-template-columns: minmax(0, 1fr); }
+  .sum-routine { padding-inline: 14px; }
+  /* A phone: the label on its own line, the title (still one line) and its counts under it. */
+  .sum-routine.is-line { padding-inline: 0; }
+  .sum-routine-row { padding-inline: 14px; flex-wrap: wrap; }
+  .sum-routine-row > .sum-routine-label { flex-basis: 100%; }
+  .sum-routine-row > .sum-routine-title { flex: 1 1 0; }
+  .sum-start .btn { flex: 1 1 auto; }
+  .sum-start-note { flex-basis: 100%; margin: 0; }
+  /* The facts as one short list, one item a line. */
+  .sum-part-grid { --cols: 1 !important; }
+  .sum-parts { margin-top: 40px; }
+}
+@media (max-width: 699px) {
+  .story-pane { padding: 16px; }
+}
+/* A decided goal or problem carries a quiet tag (app.css .decision-tag); untouched rows have none. */
+.sum-goal-title .decision-tag { align-self: center; margin-left: 0; }
+.sum-problem-title .decision-tag { margin-left: 6px; }
+@media (max-width: 480px) {
+  .sum-goal.is-card .sum-goal-title { flex-wrap: wrap; }
+  .sum-goal.is-card .sum-goal-link { flex: 1 1 calc(100% - 40px); }
+  .sum-goal.is-card .sum-goal-title > :is(.decision-tag, .sum-goal-problems) { margin-left: 30px; }
+  .sum-goal.is-card .sum-goal-title > :is(.decision-tag, .sum-goal-problems) ~ :is(.decision-tag, .sum-goal-problems) { margin-left: 0; }
+}

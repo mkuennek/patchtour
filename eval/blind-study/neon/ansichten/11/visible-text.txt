@@ -1,0 +1,236 @@
+
+===== summary-desktop =====
+changemap
+Summary
+Architecture
+Review
+Comments
+Saved queries remember their table and travel as a file
+
+People using SQLite through a browser can return to the table where they saved a query and move bookmarks between browser lists. Opening a saved write now gives them a chance to inspect it before it changes the database.
+
+Start the review →
+
+3 goals
+
+What this change does
+goal
+1
+Reopen a saved query on its original page
+→
+BEFORE
+Selecting a bookmark submitted its instructions on the current query page.
+NOW
+The bookmark opens the saved table or the general page. Changes to data wait for Execute.
+goal
+2
+Take bookmarks to another browser or database
+→
+BEFORE
+The browser kept a separate list per database, with no bookmark-file controls.
+NOW
+The menu exports a file and imports saved queries into the current database’s browser list.
+goal
+3
+Fit the longer menus on the query toolbar
+→
+BEFORE
+Bookmark rows set their own minimum width. Query menus used the regular text and spacing.
+NOW
+The bookmark menu has a minimum width, with smaller entries and dividers on the query toolbar.
+What it does not do (3)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== summary-mobile =====
+changemap
+Summary
+Architecture
+Review
+Saved queries remember their table and travel as a file
+
+People using SQLite through a browser can return to the table where they saved a query and move bookmarks between browser lists. Opening a saved write now gives them a chance to inspect it before it changes the database.
+
+Start the review →
+
+3 goals
+
+What this change does
+goal
+1
+Reopen a saved query on its original page
+→
+BEFORE
+Selecting a bookmark submitted its instructions on the current query page.
+NOW
+The bookmark opens the saved table or the general page. Changes to data wait for Execute.
+goal
+2
+Take bookmarks to another browser or database
+→
+BEFORE
+The browser kept a separate list per database, with no bookmark-file controls.
+NOW
+The menu exports a file and imports saved queries into the current database’s browser list.
+goal
+3
+Fit the longer menus on the query toolbar
+→
+BEFORE
+Bookmark rows set their own minimum width. Query menus used the regular text and spacing.
+NOW
+The bookmark menu has a minimum width, with smaller entries and dividers on the query toolbar.
+What it does not do (3)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== goal-1 =====
+Saved queries remember their table and travel as a file
+Summary
+Architecture
+Review
+Goal 1 of 3
+Contents
+Comments
+
+Goal 1 of 3
+
+Reopen a saved query on its original page
+Before
+Selecting a bookmark submitted its instructions on the current query page.
+Now
+The bookmark opens the saved table or the general page. Changes to data wait for Execute.
+Opening a saved write from the general query page
+BEFORE
+Choose a saved query
+Run it on this page
+NOW
+Choose a saved query
+NEW
+Open the saved page
+CHANGED
+Run when Execute is pressed
+A write waits for a separate action.
+IN PRACTICE
+Open a saved instruction that adds a row, from a different query page
+The original table page opens with the instruction filled in. The row is added only after Execute.
+Open a query link after its table has disappeared
+The app redirects to the general editor with the same query. An empty query still gets 404.
+
+No problems found in this goal
+
+Compare before & after (2 cases)
+Inspect the code
+3 changes across 4 files
+→
+Looks good
+Comment
+Open a saved row insertion from the general page
+Before
+
+saved: [['Insert', "INSERT INTO books VALUES ('Another')"], ['Legacy', 'SELECT 1']]
+
+menu: ['Insert', 'Legacy']
+
+opened path: /query/ execute prompt: 0
+
+row count: 2
+
+Now
+
+saved: [['Insert', "INSERT INTO books VALUES ('Another')", 'books'], ['Legacy', 'SELECT 1', '']]
+
+row count: 1
+
+Show what was printed
+Open a link for a missing table
+←
+Summary
+Next: Goal 2 →
+
+===== goal-2 =====
+Saved queries remember their table and travel as a file
+Summary
+Architecture
+Review
+Goal 2 of 3
+Contents
+Comments
+
+Goal 2 of 3
+
+Take bookmarks to another browser or database
+Before
+The browser kept a separate list per database, with no bookmark-file controls.
+Now
+The menu exports a file and imports saved queries into the current database’s browser list.
+IN PRACTICE
+Import a valid file containing an existing name and an older two-field entry
+Imported entries come first in file order. A matching name gets the imported SQL. An omitted table means the general query page.
+Import a file with one bad entry after a valid one
+A message appears. The original list is retained, including the original order.
+
+No problems found in this goal
+
+Compare before & after (3 cases)
+Inspect the code
+2 changes across 3 files
+→
+Looks good
+Comment
+Import, reject a second file, and export the list
+Before
+
+actions: ['X', 'Legacy']
+
+Now
+
+actions: ['X', 'Legacy', 'Export', 'Import']
+
+valid file: [['Both', 'SELECT 2', 'books'], ['Legacy', 'SELECT 3', '']]
+
+invalid file: ['Import failed. Expected a JSON list of [name, sql, table] entries.'] [['Both', 'SELECT 2', 'books'], ['Legacy', 'SELECT 3', '']]
+
+Show what was printed
+←
+Goal 1
+Next: Goal 3 →
+
+===== goal-3 =====
+Saved queries remember their table and travel as a file
+Summary
+Architecture
+Review
+Goal 3 of 3
+Contents
+Comments
+
+Goal 3 of 3
+
+Fit the longer menus on the query toolbar
+Before
+Bookmark rows set their own minimum width. Query menus used the regular text and spacing.
+Now
+The bookmark menu has a minimum width, with smaller entries and dividers on the query toolbar.
+IN PRACTICE
+Open the Bookmarks menu
+The dropdown carries the minimum width and shows compact entries with a divider above the transfer controls.
+
+No problems found in this goal
+
+Compare before & after (1 case)
+Inspect the code
+1 change across 2 files
+→
+Looks good
+Comment
+Open Bookmarks at desktop and phone widths
+Screenshot options
+←
+Goal 2
+Back to the summary
+Finish review…

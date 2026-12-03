@@ -1,0 +1,137 @@
+.round-banner {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-inline-start: 3px solid var(--changed);
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  background: var(--changed-bg);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.round-banner strong { margin-inline-end: 8px; }
+.round-banner p { margin: 4px 0 0; color: var(--muted); }
+.round-tag {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 6px;
+  border-radius: var(--r-sm);
+  font: 500 var(--fs-xs)/1.5 var(--body);
+  color: var(--changed);
+  background: var(--changed-bg);
+}
+.round-tag.round-recheck { color: var(--warn); background: var(--warn-bg); }
+.round-tag.round-muted { color: var(--muted); background: var(--sunk); }
+.round-removed { color: var(--muted); overflow-wrap: anywhere; }
+
+.enrich-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 7px 20px;
+  border-bottom: 1px solid var(--hair);
+  background: var(--sunk);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.45;
+}
+.enrich-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.enrich-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.enrich-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--changed);
+  animation: enrich-pulse 1.8s ease-in-out infinite;
+}
+@keyframes enrich-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enrich-dot { animation: none; opacity: 0.85; }
+}
+.enrich-note { color: var(--muted); }
+
+.code-tools-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.code-tools-bar > .source-tools,
+.code-tools-bar > .diff-scope {
+  margin-bottom: 0;
+}
+.round-diff-empty {
+  margin: 10px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-sm);
+  background: var(--sunk);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.round-diff-empty code { font-family: var(--mono); font-size: 0.92em; }
+.round-diff-empty .link { margin-inline-start: 8px; }
+
+.diff-more {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  text-align: left;
+  font-size: var(--fs-xs);
+  background: var(--sunk);
+  border-top: 1px solid var(--hair);
+  border-bottom: 1px solid var(--hair);
+}
+.diff-more:hover { background: var(--hover, var(--sunk)); }
+
+/* Since Round N-1 in Files by goal: each file's own round delta; unchanged files step back. */
+.atlas-round { flex: 0 0 auto; font-size: var(--fs-xs); white-space: nowrap; }
+.atlas-file.is-round-unchanged { opacity: 0.6; }
+.atlas-file.is-round-unchanged:hover,
+.atlas-file.is-round-unchanged:focus-visible,
+.atlas-file.is-round-unchanged[aria-current] { opacity: 1; }
+
+.round-banner .round-reverted { color: var(--muted); }
+.round-reverted-path { font-family: var(--mono); font-size: 0.92em; color: var(--ink); }
+
+/* Contents: a step already read that has new proof since. One quiet word, no control. */
+.live-updated {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-inline-start: 6px;
+  font: 500 var(--fs-xs)/1.5 var(--body);
+  color: var(--muted);
+}
+.live-updated-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--changed);
+}
+
+.area-tab.is-quiet { opacity: 0.72; }
+.area-tab.is-quiet:hover,
+.area-tab.is-quiet:focus-visible { opacity: 1; }
+
+@media (max-width: 640px) {
+  .enrich-bar { padding: 7px 12px; }
+}
+.round-banner a { color: inherit; text-underline-offset: .18em; }

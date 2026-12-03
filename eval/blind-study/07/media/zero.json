@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "zero",
+  "command": "/home/admin/.local/share/mise/installs/node/24.22.0/bin/node -e 'const parse=require('\\''./'\\''); console.log(parse(100,'\\''bytes=-0'\\''));'",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:57:00.698Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 22,
+    "output": "-1",
+    "lines": 1,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 22,
+    "output": "-1",
+    "lines": 1,
+    "cut": 0
+  }
+}

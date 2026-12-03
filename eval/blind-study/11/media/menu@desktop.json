@@ -1,0 +1,42 @@
+{
+  "kind": "shots",
+  "id": "menu@desktop",
+  "group": "menu",
+  "variant": "desktop",
+  "label": "1280 pixels wide",
+  "capturedAt": "2026-12-01T22:01:26.435Z",
+  "before": {
+    "file": "menu@desktop.before.png",
+    "type": "png",
+    "width": 1280,
+    "height": 800,
+    "bytes": 46075
+  },
+  "after": {
+    "file": "menu@desktop.after.png",
+    "type": "png",
+    "width": 1280,
+    "height": 800,
+    "bytes": 47033
+  },
+  "view": {
+    "version": 2,
+    "crop": null,
+    "diff": [
+      {
+        "x": 224,
+        "y": 248,
+        "width": 1048,
+        "height": 128
+      },
+      {
+        "x": 984,
+        "y": 440,
+        "width": 256,
+        "height": 104
+      }
+    ],
+    "start": 248,
+    "readable": true
+  }
+}

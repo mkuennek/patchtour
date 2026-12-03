@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "help",
+  "command": "python3 /tmp/cm-blind-a/click-probe.py",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:55:57.410Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 103,
+    "output": "Usage: group [OPTIONS] COMMAND [ARGS]...\n\nOptions:\n  --help  Show this message and exit.\n\nCommands:\n  sub  application translation (OLD: use new)\n\nUsage: sub [OPTIONS]\n\n  application translation (OLD: use new)\n\nOptions:\n  --help  Show this message and exit.",
+    "lines": 14,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 140,
+    "output": "Usage: group [OPTIONS] COMMAND [ARGS]...\n\nOptions:\n  --help  Show this message and exit.\n\nCommands:\n  sub  sub help (OLD: use new)\n\nUsage: sub [OPTIONS]\n\n  sub help (OLD: use new)\n\nOptions:\n  --help  Show this message and exit.",
+    "lines": 14,
+    "cut": 0
+  }
+}

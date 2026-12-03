@@ -1,0 +1,159 @@
+{
+  "title": "Nine more checks for how searches treat zero and true or false",
+  "why": "Searches may use a value to decide which records to keep, or compare it directly with true or false. These examples record the different answers those questions give for numbers, lists and objects.",
+  "intents": [
+    {
+      "id": "zero",
+      "title": "Keep zero as the first choice",
+      "before": "The suite already checked double negation of integer zero.",
+      "after": "Two more checks give zero and 0.0 a fallback of five. Each returns its original zero.",
+      "behaviour": [
+        {
+          "when": "The first choice is numeric zero",
+          "before": "No corresponding fallback check here.",
+          "after": "Choosing between zero and five returns zero, including when written as 0.0.",
+          "seen": "zero",
+          "tested": "yes",
+          "test": "Collected as cases by tests/test_compliance.py."
+        }
+      ],
+      "changes": [
+        {
+          "id": "fixtures",
+          "title": "Keep zero as the first choice",
+          "note": "Two expressions protect zero from being replaced by the fallback.",
+          "refs": [
+            "tests/compliance/boolean.json"
+          ]
+        }
+      ],
+      "show": "zero"
+    },
+    {
+      "id": "filters",
+      "title": "Tell truth tests apart from equality tests",
+      "before": "This set of twelve mixed records was absent.",
+      "after": "Seven searches distinguish a true value from one equal to the literal true.",
+      "behaviour": [
+        {
+          "when": "Compare a field directly to true or false",
+          "before": "The suite lacked this mixed set.",
+          "after": "Only the matching boolean is selected. Zero and one stay out.",
+          "seen": "filters",
+          "tested": "yes",
+          "test": "Collected as cases by tests/test_compliance.py."
+        },
+        {
+          "when": "Keep rows based on the field itself",
+          "before": "The suite lacked this mixed set.",
+          "after": "Both zeros, ones and nonempty containers count as true. Negation picks false, null and empty containers. Double negation restores the first group.",
+          "seen": "filters",
+          "tested": "yes",
+          "test": "Collected as cases by tests/test_compliance.py."
+        },
+        {
+          "when": "Use a constant true or false as the condition",
+          "before": "No such case for this set.",
+          "after": "The filter keeps all twelve rows or none.",
+          "seen": "filters",
+          "tested": "yes",
+          "test": "Collected as cases by tests/test_compliance.py."
+        }
+      ],
+      "changes": [
+        {
+          "id": "fixtures",
+          "title": "Tell truth tests apart from equality tests",
+          "note": "The same twelve records cover equality, truth tests, negation, double negation and constant conditions.",
+          "refs": [
+            "tests/compliance/filters.json"
+          ]
+        }
+      ],
+      "show": "filters"
+    }
+  ],
+  "limits": [
+    "Only the test inputs and expected answers change. The search implementation is identical in these revisions.",
+    "The two affected groups pass separately. The complete compliance run fails on both sides under Python 3.14; its first traceback reaches random sampling of dictionary keys while clearing the parser cache."
+  ],
+  "system": {
+    "name": "JMESPath",
+    "description": "Selects data from JSON documents.",
+    "people": [
+      {
+        "id": "maintainer",
+        "name": "Library maintainer",
+        "description": "Runs the shared language checks."
+      }
+    ],
+    "externals": [],
+    "containers": [
+      {
+        "id": "suite",
+        "name": "Compliance suite",
+        "technology": "Python and JSON",
+        "description": "Evaluates expressions against their expected results.",
+        "components": [
+          {
+            "id": "examples",
+            "name": "Language examples",
+            "status": "changed",
+            "description": "Stores queries with sample data and expected results.",
+            "files": [
+              "tests/compliance/boolean.json",
+              "tests/compliance/filters.json"
+            ]
+          },
+          {
+            "id": "runner",
+            "name": "Test runner",
+            "status": "unchanged",
+            "description": "Loads each example and checks the search result.",
+            "files": []
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "runner",
+        "to": "examples",
+        "label": "Loads cases from",
+        "status": "unchanged"
+      }
+    ]
+  },
+  "findings": [],
+  "tour": [
+    {
+      "id": "zero",
+      "title": "Run the boolean examples",
+      "say": "57 passing checks become 59. An empty test group is skipped on both sides.",
+      "run": "zero",
+      "intent": "zero",
+      "changes": [
+        "fixtures"
+      ]
+    },
+    {
+      "id": "filters",
+      "title": "Run the filter examples",
+      "say": "73 passing checks become 80. An empty test group is skipped on both sides.",
+      "run": "filters",
+      "intent": "filters",
+      "changes": [
+        "fixtures"
+      ]
+    },
+    {
+      "id": "all",
+      "title": "Run both with the other language checks",
+      "say": "The full run under Python 3.14 fails before and after the edit. The first failure reaches cache eviction in the unchanged parser.",
+      "run": "all",
+      "refs": [
+        "tests/compliance/filters.json"
+      ]
+    }
+  ]
+}

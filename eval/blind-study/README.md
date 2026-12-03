@@ -1,0 +1,54 @@
+# Wie gut erklärt Patchtour einen unbekannten Change?
+
+**Für kleine und mittlere Änderungen reichte die vollständige Map in allen sieben getesteten Projekten aus. Bei komplexen Änderungen vermittelten alle vier Maps den Hauptzweck und die vier geprüften Fachpunkte. Drei bestanden auch die strengere Prüfung auf irreführende Zusatzaussagen.** Die gekürzte Einstiegsansicht vermittelte den Zweck aller vier komplexen Änderungen. Für ein detailliertes Review war sie in einem der vier Fälle allein ausreichend.
+
+Zum Zeitpunkt der Studie hieß Patchtour noch ChangeMap. Die Screenshots, Protokollausgaben und wörtlichen Leserantworten stammen aus Version 0.18.0, Commit `62dc34fd0982722dc5989c2c32daf7bfea7534ed`. Elf frische Maps beschreiben elf reale GitHub-Changes. Vier kleine Fälle prüfen eng begrenzte Verträge, drei mittlere mehrere Varianten und vier komplexe das Zusammenspiel mehrerer Regeln oder Schichten. Die Diffs reichen von vier bis 719 hinzugefügten und entfernten Zeilen. Der Webanwendungsfall ergänzt die überwiegend aus Bibliotheken und Kommandozeilenwerkzeugen bestehende Auswahl.
+
+## Ergebnisse pro Change
+
+Jeder Volltextleser bekam nur eine Map. A bis D sind vier vorher festgelegte Aussagen aus dem jeweiligen Diff. Die Spalte „Voll“ zählt vollständig vermittelte Aussagen. Das Einzelurteil verlangt zusätzlich einen korrekten Hauptzweck und keine inhaltlich folgenreiche Falschaussage. Links führen zu den unveränderten Antworten und zu den Quelldiffs. [Versuchsaufbau](protocol.md) · [Referenzpunkte A–D](reference.md)
+
+| Projekt | Umfang | Dateien · +/− | Voll | Ergebnis beim Abgleich mit dem Diff |
+|---|---|---:|---:|---|
+| Click | klein | 3 · +24/−2 | 4/4 | Beide Hilfeansichten schützen den Text der Anwendung, der Warnhinweis bleibt übersetzbar. [Antwort](01/reader.md) · [Diff](01/diff.patch) |
+| jq | mittel | 3 · +50/−6 | 4/4 | Nativer Filter, unveränderte Textresultate bis zum eingebetteten Nullbyte, neue Fehlermeldungen. Der Leser vermeidet eine unbelegte Geschwindigkeitsaussage. [Antwort](02/reader.md) · [Diff](02/diff.patch) |
+| ripgrep | komplex | 9 · +689/−30 | 4/4 | Listenformate, Reihenfolge, einmaliger Verbrauch der Standardeingabe und Fehler bei leerer einziger Liste kamen an. **Eingeschränkt** wegen einer zusätzlichen Aussage zur Argumentbedeutung. [Antwort](03/reader.md) · [Diff](03/diff.patch) |
+| ItsDangerous | klein | 1 · +2/−2 | 4/4 | Zwei lokale Pyright-Ausnahmen korrekt verortet. Der Leser unterscheidet den geprüften Modulumfang vom Verhalten zur Laufzeit. [Antwort](04/reader.md) · [Diff](04/diff.patch) |
+| attrs | mittel | 3 · +35/−2 | 4/4 | Erspart werden Klassenprüfungen für bestimmte Wörterbucheinträge. Unterklassen, verschachtelte Werte und Erhalt des Wörterbuchtyps korrekt erklärt. [Antwort](05/reader.md) · [Diff](05/diff.patch) |
+| Jinja | komplex | 5 · +46/−20 | 4/4 | Mehrfachzuweisung, Parser, Compilerprüfung und zwei weitere Verhaltensänderungen korrekt auseinandergehalten. [Antwort](06/reader.md) · [Diff](06/diff.patch) |
+| range-parser | klein | 2 · +14/−2 | 4/4 | Die letzten 101 Bytes einer 100-Byte-Datei ergeben den Bereich 0–99. Die letzten null Bytes bleiben unbedienbar. [Antwort](07/reader.md) · [Diff](07/diff.patch) |
+| Commander.js | klein | 6 · +2/−67 | 4/4 | Die Abkündigung in zwei Sprachfassungen entfällt. Der alte Name bleibt ein Alias derselben Fehlerklasse. [Antwort](08/reader.md) · [Diff](08/diff.patch) |
+| p-queue | komplex | 8 · +141/−4 | 4/4 | Eingabeprüfung, Gleichstand, unveränderte Priorität und Laufzeitanzeige korrekt. Die Antwort erklärt außerdem den beobachteten Grenzfall doppelter Aufgaben-IDs. [Antwort](09/reader.md) · [Diff](09/diff.patch) |
+| JMESPath | mittel | 2 · +92/−1 | 4/4 | Neun neue Konformitätsfälle. Der Leser erklärt Null, Gleichheit und Wahrheitsprüfung und trennt die grünen Einzelgruppen vom fehlschlagenden Gesamtlauf. [Antwort](10/reader.md) · [Diff](10/diff.patch) |
+| sqlite-web | komplex | 6 · +159/−19 | 4/4 | Tabellenbezug, alte Lesezeichen, fehlende Tabelle, Importkonflikte und vollständige Validierung korrekt. Auch die geänderte Ausführung von Schreibabfragen kam an. [Antwort](11/reader.md) · [Diff](11/diff.patch) |
+
+**Warum ripgrep trotz 4/4 nur eingeschränkt besteht.** Die Map behandelt Suchen und Dateiauflistung gemeinsam und sagt zur ersten Positionsangabe, sie liefere ohne explizite Musterquelle das Suchmuster. Der Leser übernimmt das ohne Einschränkung auf den Suchmodus. Für jemanden, der den Aufruf zusammensetzt, ist die Unterscheidung relevant. `rg muster pfad` sucht nach einem Muster. `rg --files pfad` behandelt dieselbe Position als Pfad. Die Implementierung unterscheidet diese Modi ausdrücklich. Der unabhängige Gegenleser wertete die Formulierung als mehrdeutig. Für das Einzelurteil werte ich sie konservativ als sachlich folgenreich. Dazu kommt eine kleine Ungenauigkeit allein in der Leserantwort: Von den vier Programmaufrufen in der CI-Pipeline ruft nur einer die Hilfe auf. [Map](03/map.json) · [Kontrolllauf mit beiden Revisionen](03/grader-probe.txt)
+
+**Wo die ausführliche Map ihren Wert zeigt.** Der Jinja-Leser konnte erklären, warum eine direkte Feldzuweisung an ein gewöhnliches Wörterbuch weiter scheitert, während eine Blockzuweisung jetzt Text hineinschreibt. Bei sqlite-web belegte die Datenbank selbst den Unterschied. Der Klick auf eine gespeicherte Schreibabfrage ließ die Zeilenzahl früher von eins auf zwei steigen. Jetzt öffnet er den Editor mit einer Ausführungsaufforderung, die Zeilenzahl bleibt bei eins. [Jinja-Vergleich](06/media/dictionary.json) · [sqlite-web-Vergleich](11/media/navigate.json)
+
+**Wo auch eine richtige Erklärung an Präzision verliert.** Bei jq fehlen die konkreten Filternamen `ascii_upcase` und `ascii_downcase` schon im Maptext, bei attrs fehlt `astuple`. Die Leser können die Wirkung erklären, aber ein Entwickler muss die betroffene API im Code nachschlagen. Bei Click unterscheidet die Map zwischen dem Regressionstest und einer zusätzlichen Probe. Die Antwort stellt beides so dicht nebeneinander, dass „OLD“ für die Ausgabe des Regressionstests gehalten werden kann. [jq-Map](02/map.json) · [attrs-Map](05/map.json) · [Click-Probe](01/click-probe.py)
+
+## Was aus der Kurzfassung hervorgeht
+
+Vier weitere Leser sahen nur den Textkern der Plain-Übersicht. Bewertet wurde mit denselben Detailfragen. Der Versuch untersucht damit, wann jemand für ein Review tiefer in die Karte gehen muss. Er bewertet weder Lesegeschwindigkeit noch Bedienung der Oberfläche.
+
+| Komplexer Change | Vollständig vermittelte Punkte | Was schon klar war und was offenblieb |
+|---|---:|---|
+| ripgrep | 1/4 · A | Beide Listenformate und Kombination mit Einzelpfaden klar. Einfügereihenfolge, Wiederverwendung der Standardeingabe und leere Liste offen. [Auszug](03/overview.json) · [Antwort](03/overview-reader.md) |
+| Jinja | 1/4 · A | Mehrfachzuweisung klar. Die Karte nennt zwei Probleme, auf dieser Ebene bleiben beide unbenannt. [Auszug](06/overview.json) · [Antwort](06/overview-reader.md) |
+| p-queue | 4/4 · A–D | Jede der vier Regeln hat eine eigene Zielkarte. Alle vier kommen an. Was bei doppelter ID passiert, bleibt bis zum Öffnen des Problems offen. [Auszug](09/overview.json) · [Antwort](09/overview-reader.md) |
+| sqlite-web | 0/4 vollständig | Der Leser erklärt Tabellenwechsel, verzögerte Schreibausführung, Dateiübertragung und Menügestaltung korrekt. Für A fehlen alte Lesezeichen, für C die Import- und Konfliktregel. Fallback und atomare Ablehnung fehlen ebenfalls. [Auszug](11/overview.json) · [Antwort](11/overview-reader.md) |
+
+Die Übersicht allein vermittelte **6 von 16 Detailpunkten**. Teilantworten wie „Import und Export sind möglich“ erhalten im zusammengesetzten Bewertungsschlüssel keinen ganzen Punkt. Insbesondere das 0/4 bei sqlite-web sagt etwas über die Detailtiefe aus. Die wesentlichen Nutzerfunktionen hat dieser Leser verstanden.
+
+## Konsequenz für die Implementierung
+
+Die vorhandene Struktur aus Ziel, Vorher/Nachher, Verhaltensfällen und Belegen reicht für die untersuchten Changes aus. Den größten konkreten Verbesserungsbedarf sehe ich in zwei Stellen. Erstens sollte bei einem komplexen Ziel eine für die Entscheidung wichtige Nebenwirkung bereits auf der Zielkarte in einem Satz stehen. „Eine Blockzuweisung schreibt jetzt in ein gewöhnliches Wörterbuch“ hätte dem Jinja-Leser mehr vermittelt als der Hinweis auf zwei weitere akzeptierte Eingaben. Zweitens sollte die Prüfung einer technischen Behauptung den Betriebsmodus und die betroffene API einschließen. Das hätte die Verallgemeinerung bei ripgrep sichtbar gemacht und die betroffenen jq-Filter auffindbar gehalten.
+
+## Nachvollziehbarkeit und Grenzen
+
+- Die CLI erfasst den Diff und prüft die Struktur. Die inhaltliche Beschreibung schreiben die Agenten nach der Patchtour-Anleitung mit Zugriff auf Diff, Code und Vorher-nachher-Proben. Geänderte Tests, Kommentare und Versionshinweise sind Teil des Diffs. Für die eingeschlossenen Fälle wurden keine separaten Aufgabenbeschreibungen, PR-Diskussionen oder Commit-Titel als Erklärung herangezogen. Vier vorläufige Kandidaten wurden ausgetauscht, nachdem beim Lesen der CLI-Metadaten ihr Commit-Betreff sichtbar geworden war.
+- Die Blindleser starteten jeweils ohne geerbten Verlauf. Der einzige erlaubte fachliche Input war die jeweilige englischsprachige Map oder deren Übersichtsauszug. Die Antwort entstand auf Deutsch. Die Trennung erfolgte durch Auftrag und frischen Kontext im gemeinsamen Dateisystem. Der reguläre Patchtour-Zweitleser mit Zugriff auf Diff und Belege war für diese Leserrolle ungeeignet. Seine Verdict-Zähler bleiben daher leer.
+- Die Referenzpunkte wurden vor der jeweiligen Antwort fixiert. Der Hauptautor der Auswertung hat Fall 10 auch kartiert. Ein weiterer Agent prüfte nachträglich die Bewertungen aller elf Fälle unabhängig. Bei Fall 11 war die Antwortdatei vollständig gespeichert, als die abschließende Chat-Zustellung des Volltextlesers fehlschlug. Bewertet wurde die gespeicherte Erstfassung.
+- Alle elf Original-Sitzungen bestanden den Strukturcheck. Alle elf archivierten Diffs stimmen byteweise mit den angegebenen Git-Revisionen überein. Je Fall liegen `source.txt`, `map.json`, `diff.patch`, `reader.md`, `check.txt` und Laufbelege unter `media/`. Die kompakten Archive lassen die Vollkopien der Quelldateien weg. Auch so besteht der Strukturcheck, mit einem Hinweis auf die Diff-Ansicht.
+- Es war eine gezielte Auswahl mit einem Volltextleser je Fall und einem Modelltyp. Die Map ist ausführlicher als die sichtbare Startseite und die Leser hatten einen ausdrücklichen Auftrag, auch Ausnahmen zu nennen. Es gab weder einen Vergleich mit PR-Texten noch eine Messung mit menschlichen Lesern. Die Ergebnisse erlauben ein Urteil über die Übermittlung von Inhalt in diesen Fällen. Verständlichkeit für Fachfremde, Zuverlässigkeit über verschiedene Autorenmodelle und größere verteilte Migrationen bleiben offen.

@@ -1,0 +1,108 @@
+
+===== summary-desktop =====
+changemap
+Summary
+Architecture
+Review
+Comments
+Two type-checker complaints are silenced in timed signing
+
+The type checker flagged two declarations used to read timestamped messages. Each declaration now tells Pyright to skip its complaint on that line.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+Let the timed signing module pass its type check
+→
+BEFORE
+The project’s pinned checker reported two errors in this file.
+NOW
+With the same checker the file passes. The declarations and implementation stay the same.
+
+Inspect code →
+
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== summary-mobile =====
+changemap
+Summary
+Architecture
+Review
+Two type-checker complaints are silenced in timed signing
+
+The type checker flagged two declarations used to read timestamped messages. Each declaration now tells Pyright to skip its complaint on that line.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+Let the timed signing module pass its type check
+→
+BEFORE
+The project’s pinned checker reported two errors in this file.
+NOW
+With the same checker the file passes. The declarations and implementation stay the same.
+
+Inspect code →
+
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== goal-1 =====
+Two type-checker complaints are silenced in timed signing
+Summary
+Architecture
+Review
+Goal 1 of 1
+Contents
+Comments
+Let the timed signing module pass its type check
+Before
+The project’s pinned checker reported two errors in this file.
+Now
+With the same checker the file passes. The declarations and implementation stay the same.
+Two declarations carry local exceptions
+CHANGED
+Inspect the read method
+Pyright skips the complaint about overlapping unsign signatures.
+CHANGED
+Inspect the default signer
+Pyright ignores the narrower class of signer declared by the timed serializer.
+IN PRACTICE
+Pyright 1.1.401 checks the timed signing file
+Zero errors.
+An application reads its own signed value
+Same return shapes and default signer.
+
+No problems found in this goal
+
+Compare before & after (2 cases)
+Inspect the code
+2 changes across 1 file
+→
+Looks good
+Comment
+Read the same kind of timed message
+
+Both versions printed the same thing.
+
+Show what was printed
+Check the two declarations
+←
+Summary
+Back to the summary
+Finish review…

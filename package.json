@@ -1,0 +1,15 @@
+{
+  "name": "patchtour",
+  "version": "0.18.0",
+  "description": "Review a Git change goal by goal, with linked code, recorded evidence, and feedback for your coding agent.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mkuennek/patchtour.git"
+  },
+  "type": "module",
+  "bin": { "patchtour": "bin/patchtour.js" },
+  "files": ["bin", "src", "app", "docs", "skills", "CONTRIBUTING.md"],
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test test/*.test.js" },
+  "license": "MIT"
+}

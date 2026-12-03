@@ -1,0 +1,120 @@
+
+===== summary-desktop =====
+changemap
+Summary
+Architecture
+Review
+Comments
+Search files named in a list or pipe
+
+A previous search can supply the paths for the next search. Names may be separated by lines or zero bytes, and the same command can include paths supplied directly.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+Pass lists of file names to a search
+→
+BEFORE
+A caller had to pass paths as arguments or arrange for another tool to do so.
+NOW
+A text or zero-delimited list from a file or pipe can be mixed with individual paths.
+What it does not do (3)
+
+Routine edits:
+Isolate completion checks from local settings
+opens
+in the code →
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== summary-mobile =====
+changemap
+Summary
+Architecture
+Review
+Search files named in a list or pipe
+
+A previous search can supply the paths for the next search. Names may be separated by lines or zero bytes, and the same command can include paths supplied directly.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+Pass lists of file names to a search
+→
+BEFORE
+A caller had to pass paths as arguments or arrange for another tool to do so.
+NOW
+A text or zero-delimited list from a file or pipe can be mixed with individual paths.
+What it does not do (3)
+
+Routine edits:
+Isolate completion checks from local settings
+opens
+in the code →
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== goal-1 =====
+Search files named in a list or pipe
+Summary
+Architecture
+Review
+Goal 1 of 1
+Contents
+Comments
+Pass lists of file names to a search
+Before
+A caller had to pass paths as arguments or arrange for another tool to do so.
+Now
+A text or zero-delimited list from a file or pipe can be mixed with individual paths.
+Names from lists are inserted at the position of each list option.
+Person running a file search → Command options: Give pattern and path sources
+Command options → Path selection: Pass sources in order
+Path selection: Read file or pipe
+Path selection: Supply paths to search
+
+Show larger
+
+IN PRACTICE
+Mix direct paths and repeated lists
+Names expand in argument order and in list order. A one-worker search visits them in that order.
+A file name contains a line break
+A zero-delimited list carries the complete name as one entry.
+Another command pipes a list of names
+A dash as the list source reads the names from the pipe.
+
+No problems found in this goal
+
+Compare before & after (6 cases)
+Inspect the code
+8 changes across 7 files
+→
+Looks good
+Comment
+Combine ordered path lists
+Before
+
+arguments ['hit', '-j1', '-l0', 'first', '--in', 'text', '--in0', 'zero'] exit 2 stdout b'' stderr b'rg: unrecognized flag --in\n'
+
+Now
+
+arguments ['hit', '-j1', '-l0', 'first', '--in', 'text', '--in0', 'zero'] exit 0 stdout b'first\x00middle\x00has\nnewline\x00last\x00' stderr b''
+
+Read once from a pipe
+Reject unusable lists
+←
+Summary
+Back to the summary
+Finish review…

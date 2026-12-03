@@ -1,0 +1,252 @@
+diff --git a/readme.md b/readme.md
+index 421aee2af385d71b4808b94b875fdc5831a52ac2..65c931b49b42e226a28db7db4d295f8f7b2102d6 100644
+--- a/readme.md
++++ b/readme.md
+@@ -190,7 +190,7 @@ Type: `object`
+ Type: `number`\
+ Default: `0`
+ 
+-Tasks with a higher priority start first.
++Tasks with a higher priority start first. `Infinity` and `-Infinity` work. `.add()` rejects with a `TypeError` when it is `NaN` or not a number.
+ 
+ ##### id
+ 
+diff --git a/source/index.ts b/source/index.ts
+index 059a6f84d41b698659c798942b5b6df78fb4085d..7508bf9d56d7161d9265207817c57d4281f70255 100644
+--- a/source/index.ts
++++ b/source/index.ts
+@@ -23,6 +23,9 @@ type EventName = keyof EventMap;
+ 
+ // A task that waits in the queue. `promise` is the promise that `.add()` returned, and `reject` rejects it. `.clear()` marks the promise as handled before it rejects it, so that a caller that ignores the promise does not get an unhandled rejection, which can make the process exit. A caller that handles the promise still gets the error.
+ type WaitingTask = {
++	id?: string;
++	// Kept here, because `.setPriority()` changes it while the task waits, and `runningTasks` reports it.
++	priority?: number;
+ 	promise?: Promise<unknown>;
+ 	reject?: (reason: unknown) => void;
+ 	isCleared?: boolean;
+@@ -515,6 +518,14 @@ export default class PQueue<QueueType extends Queue<RunFunction, EnqueueOptionsT
+ 			throw new TypeError(`Expected \`timeout\` to be a positive finite number, got \`${options.timeout}\` (${typeof options.timeout})`);
+ 		}
+ 
++		// A `NaN` priority breaks the order of the queue, also for the other tasks. `Infinity` is fine.
++		if (options.priority !== undefined && (typeof options.priority !== 'number' || Number.isNaN(options.priority))) {
++			throw new TypeError(`Expected \`priority\` to be a number, got \`${String(options.priority)}\` (${typeof options.priority})`);
++		}
++
++		waitingTask.id = options.id;
++		waitingTask.priority = options.priority ?? 0; // Match priority-queue default
++
+ 		return new Promise((resolve, reject) => {
+ 			// Create a unique symbol for tracking this task
+ 			const taskSymbol = Symbol(`task-${options.id}`);
+@@ -530,7 +541,7 @@ export default class PQueue<QueueType extends Queue<RunFunction, EnqueueOptionsT
+ 				// Track this running task
+ 				this.#runningTasks.set(taskSymbol, {
+ 					id: options.id,
+-					priority: options.priority ?? 0, // Match priority-queue default
++					priority: waitingTask.priority!,
+ 					startTime: Date.now(),
+ 					timeout: options.timeout,
+ 				});
+@@ -723,6 +734,13 @@ export default class PQueue<QueueType extends Queue<RunFunction, EnqueueOptionsT
+ 		}
+ 
+ 		this.#queue.setPriority(id, priority);
++
++		for (const waitingTask of this.#waitingTasks) {
++			if (waitingTask.id === id) {
++				waitingTask.priority = priority;
++				break;
++			}
++		}
+ 	}
+ 
+ 	/**
+diff --git a/source/options.ts b/source/options.ts
+index 9b484a7566886597326c4db0240605e49fde118c..576d84ef0a2025507694761325105dfb301b293f 100644
+--- a/source/options.ts
++++ b/source/options.ts
+@@ -100,7 +100,7 @@ export type Options<QueueType extends Queue<RunFunction, QueueOptions>, QueueOpt
+ 
+ export type QueueAddOptions = {
+ 	/**
+-	Tasks with a higher priority start first.
++	Tasks with a higher priority start first. `Infinity` and `-Infinity` work. `.add()` rejects with a `TypeError` when it is `NaN` or not a number.
+ 
+ 	@default 0
+ 	*/
+diff --git a/source/priority-queue.ts b/source/priority-queue.ts
+index a37fbc4718d58413917f58ae000c6559e7f67357..6971eef2e82e60ba2c1b9490aca7a0a425d339a5 100644
+--- a/source/priority-queue.ts
++++ b/source/priority-queue.ts
+@@ -53,7 +53,8 @@ export default class PriorityQueue implements Queue<RunFunction, PriorityQueueOp
+ 
+ 		// Binary insertion must run on the live sorted range only.
+ 		this.#compact();
+-		const index = lowerBound(this.#queue, element, (a: Readonly<PriorityQueueOptions>, b: Readonly<PriorityQueueOptions>) => b.priority! - a.priority!);
++		// Equal priorities compare as `0` first, because `Infinity - Infinity` is `NaN`.
++		const index = lowerBound(this.#queue, element, (a: Readonly<PriorityQueueOptions>, b: Readonly<PriorityQueueOptions>) => a.priority === b.priority ? 0 : b.priority! - a.priority!);
+ 		this.#queue.splice(index, 0, element);
+ 	}
+ 
+@@ -64,6 +65,11 @@ export default class PriorityQueue implements Queue<RunFunction, PriorityQueueOp
+ 			throw new ReferenceError(`No promise function with the id "${id}" exists in the queue.`);
+ 		}
+ 
++		// Moving it would put it behind the tasks with the same priority.
++		if (this.#queue[index]!.priority === priority) {
++			return;
++		}
++
+ 		const [item] = this.#queue.splice(index, 1);
+ 		this.enqueue(item!.run, {priority, id});
+ 	}
+diff --git a/test/basic.ts b/test/basic.ts
+index e38ff6cecbbbf861aeae83a228c184cb15174945..cac38f5998cda8308f1ff0207f027608071ba45a 100644
+--- a/test/basic.ts
++++ b/test/basic.ts
+@@ -1752,3 +1752,22 @@ test('an active listener cannot exceed the concurrency limit', async t => {
+ 	// eslint-disable-next-line node-test/prefer-test-context-assert
+ 	assert.strictEqual(queue.size, 0);
+ });
++
++test('.add() runs tasks with `Infinity` priority first, in the order they were added', async () => {
++	const queue = new PQueue({concurrency: 1, autoStart: false});
++	const order: string[] = [];
++	const task = (name: string) => () => {
++		order.push(name);
++	};
++
++	queue.add(task('first'), {priority: Infinity});
++	queue.add(task('normal'));
++	queue.add(task('second'), {priority: Infinity});
++	queue.add(task('last'), {priority: -Infinity});
++	queue.add(task('third'), {priority: Infinity});
++
++	queue.start();
++	await queue.onIdle();
++
++	assert.deepEqual(order, ['first', 'second', 'third', 'normal', 'last']);
++});
+diff --git a/test/debug.ts b/test/debug.ts
+index 5a65d69526669e6657e8488a98c68de5162337ad..f8405cca42ba125f35b7c0967a5a69148d2ac0a3 100644
+--- a/test/debug.ts
++++ b/test/debug.ts
+@@ -301,6 +301,23 @@ test('isSaturated when concurrency is lowered below the running tasks', async ()
+ 	assert.equal(queue.isSaturated, false);
+ });
+ 
++test('runningTasks has the priority set by setPriority while the task waited', async () => {
++	const queue = new PQueue({concurrency: 1});
++	const {promise, resolve} = pDefer();
++
++	queue.add(async () => promise, {id: 'blocker'});
++	let priorityWhileRunning: number | undefined;
++	const task = queue.add(() => {
++		priorityWhileRunning = queue.runningTasks.find(({id}) => id === 'task')?.priority;
++	}, {id: 'task', priority: 1});
++
++	queue.setPriority('task', 5);
++	resolve();
++	await task;
++
++	assert.equal(priorityWhileRunning, 5);
++});
++
+ test('timeout error has the queue state at the time of the timeout', async () => {
+ 	const queue = new PQueue({concurrency: 1, timeout: 20});
+ 
+diff --git a/test/priority-queue.ts b/test/priority-queue.ts
+index 1a16ec9c31b51412987d9820b7f83dabd6f92a46..57b4b692ee0982e4ea91824ccd327e4c79cf589b 100644
+--- a/test/priority-queue.ts
++++ b/test/priority-queue.ts
+@@ -175,3 +175,56 @@ test('PriorityQueue setPriority works when only one live item remains', () => {
+ 	assert.equal(queue.dequeue(), second);
+ 	assert.equal(queue.dequeue(), undefined);
+ });
++
++test('PriorityQueue keeps FIFO order among `Infinity` priorities', () => {
++	const queue = new PriorityQueue();
++	const first = createRun('first');
++	const low = createRun('low');
++	const second = createRun('second');
++	const third = createRun('third');
++
++	queue.enqueue(first, {priority: Infinity});
++	queue.enqueue(low, {priority: 0});
++	queue.enqueue(second, {priority: Infinity});
++	queue.enqueue(third, {priority: Infinity});
++
++	assert.deepEqual([queue.dequeue(), queue.dequeue(), queue.dequeue(), queue.dequeue()], [first, second, third, low]);
++});
++
++test('PriorityQueue orders `-Infinity` priorities last and keeps their FIFO order', () => {
++	const queue = new PriorityQueue();
++	const first = createRun('first');
++	const second = createRun('second');
++	const normal = createRun('normal');
++
++	queue.enqueue(first, {priority: -Infinity});
++	queue.enqueue(second, {priority: -Infinity});
++	queue.enqueue(normal, {priority: 0});
++
++	assert.deepEqual([queue.dequeue(), queue.dequeue(), queue.dequeue()], [normal, first, second]);
++});
++
++test('PriorityQueue setPriority with the current priority keeps the position', () => {
++	const queue = new PriorityQueue();
++	const first = createRun('first');
++	const second = createRun('second');
++	const third = createRun('third');
++
++	queue.enqueue(first, {id: 'first', priority: 1});
++	queue.enqueue(second, {id: 'second', priority: 1});
++	queue.enqueue(third, {id: 'third', priority: 1});
++
++	queue.setPriority('first', 1);
++	queue.setPriority('second', 1);
++
++	assert.deepEqual([queue.dequeue(), queue.dequeue(), queue.dequeue()], [first, second, third]);
++});
++
++test('PriorityQueue setPriority with the current priority still throws for an unknown id', () => {
++	const queue = new PriorityQueue();
++	queue.enqueue(createRun('first'), {id: 'first', priority: 1});
++
++	assert.throws(() => {
++		queue.setPriority('missing', 1);
++	}, ReferenceError);
++});
+diff --git a/test/validation.ts b/test/validation.ts
+index 82ca31aa47cb0f52f21208373416cd1bd3894e26..61d6b277c84e2504c1bf847d020c05a05474e59a 100644
+--- a/test/validation.ts
++++ b/test/validation.ts
+@@ -200,3 +200,27 @@ test('abort before start rolls back interval count', async () => {
+ 	// Should not have waited for another interval
+ 	assert.ok(elapsed < 100, 'Task should start immediately in new interval');
+ });
++
++test('priority validation in add', async () => {
++	const queue = new PQueue({concurrency: 1, autoStart: false});
++	const expectedError = {
++		name: 'TypeError',
++		message: /Expected `priority` to be a number/v,
++	};
++
++	let hasRun = false;
++	await assert.rejects(queue.add(() => {
++		hasRun = true;
++	}, {priority: NaN}), expectedError);
++	// @ts-expect-error Testing
++	await assert.rejects(queue.add(async () => 'ignored', {priority: '1'}), expectedError);
++	assert.equal(queue.size, 0);
++
++	queue.start();
++	await queue.onIdle();
++	assert.equal(hasRun, false);
++
++	assert.equal(await queue.add(async () => '🦄', {priority: Infinity}), '🦄');
++	assert.equal(await queue.add(async () => '🦄', {priority: -Infinity}), '🦄');
++	assert.equal(await queue.add(async () => '🦄', {priority: undefined}), '🦄');
++});

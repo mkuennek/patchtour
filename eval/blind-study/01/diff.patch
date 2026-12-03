@@ -1,0 +1,66 @@
+diff --git a/CHANGES.md b/CHANGES.md
+index 6875a50be2cc7af1ca1abbba938fab4214a212bf..3918e4beedef702e642c2682af355c6d19447d60 100644
+--- a/CHANGES.md
++++ b/CHANGES.md
+@@ -29,6 +29,8 @@ Unreleased
+ - An empty `envvar`, such as `[]` or `""`, shows the same help and error message as
+   no `envvar` when `show_envvar=True`. The help screen used to show `[env var: ]`.
+   {pr}`3884`
++- Align command's deprecated help text to options and arguments: do not translate the
++  command's own help text, only the `(DEPRECATED)` label. {pr}`3901`
+ 
+ ## Version 8.5.0
+ 
+diff --git a/src/click/core.py b/src/click/core.py
+index cf6f5fca98e9ef34f861c60d0e00e53bacb12e14..a7d4a6f8912d8f7b5f85911093914fd99f9def77 100644
+--- a/src/click/core.py
++++ b/src/click/core.py
+@@ -1256,7 +1256,7 @@ class Command:
+             text = ""
+ 
+         if self.deprecated:
+-            text = f"{_(text)} {_format_deprecated_label(self.deprecated)}"
++            text = f"{text} {_format_deprecated_label(self.deprecated)}"
+ 
+         return text.strip()
+ 
+@@ -1289,7 +1289,7 @@ class Command:
+ 
+         if self.deprecated:
+             label = _format_deprecated_label(self.deprecated)
+-            text = f"{_(text)} {label}" if text else label
++            text = f"{text} {label}" if text else label
+ 
+         if text:
+             formatter.write_paragraph()
+diff --git a/tests/test_commands.py b/tests/test_commands.py
+index c2de826b145d7b951c3db0aec2ffe8055dfaf3c8..c55da8de1d2f1d646c1c49a01296242020bbcce7 100644
+--- a/tests/test_commands.py
++++ b/tests/test_commands.py
+@@ -584,6 +584,26 @@ def test_deprecated_empty_help_no_leading_space(runner, doc, deprecated):
+     assert "\n   (DEPRECATED" not in out
+ 
+ 
++def test_deprecated_help_text_is_not_translated(runner, monkeypatch):
++    """Only the label goes through ``gettext``. A command's help text is
++    application data, and a command that is not deprecated never translates it.
++    """
++    monkeypatch.setattr(click.core, "_", lambda message: message.upper())
++
++    @click.group()
++    def cli():
++        pass
++
++    @cli.command(deprecated="REASON", help="sub help")
++    def sub():
++        pass
++
++    # Long help, from ``format_help_text``.
++    assert "sub help (DEPRECATED: REASON)" in runner.invoke(sub, ["--help"]).output
++    # Short help in the command listing, from ``get_short_help_str``.
++    assert "sub help (DEPRECATED: REASON)" in runner.invoke(cli, ["--help"]).output
++
++
+ @pytest.mark.parametrize("deprecated", [True, "USE OTHER COMMAND INSTEAD"])
+ def test_deprecated_in_invocation(runner, deprecated):
+     @click.command(deprecated=deprecated)

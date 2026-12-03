@@ -1,0 +1,154 @@
+
+===== summary-desktop =====
+changemap
+Summary
+Architecture
+Review
+Comments
+Nine more checks for how searches treat zero and true or false
+
+Searches may use a value to decide which records to keep, or compare it directly with true or false. These examples record the different answers those questions give for numbers, lists and objects.
+
+Start the review →
+
+2 goals
+
+What this change does
+goal
+1
+Keep zero as the first choice
+→
+BEFORE
+The suite already checked double negation of integer zero.
+NOW
+Two more checks give zero and 0.0 a fallback of five. Each returns its original zero.
+goal
+2
+Tell truth tests apart from equality tests
+→
+BEFORE
+This set of twelve mixed records was absent.
+NOW
+Seven searches distinguish a true value from one equal to the literal true.
+What it does not do (2)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== summary-mobile =====
+changemap
+Summary
+Architecture
+Review
+Nine more checks for how searches treat zero and true or false
+
+Searches may use a value to decide which records to keep, or compare it directly with true or false. These examples record the different answers those questions give for numbers, lists and objects.
+
+Start the review →
+
+2 goals
+
+What this change does
+goal
+1
+Keep zero as the first choice
+→
+BEFORE
+The suite already checked double negation of integer zero.
+NOW
+Two more checks give zero and 0.0 a fallback of five. Each returns its original zero.
+goal
+2
+Tell truth tests apart from equality tests
+→
+BEFORE
+This set of twelve mixed records was absent.
+NOW
+Seven searches distinguish a true value from one equal to the literal true.
+What it does not do (2)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== goal-1 =====
+Nine more checks for how searches treat zero and true or false
+Summary
+Architecture
+Review
+Goal 1 of 2
+Contents
+Comments
+
+Goal 1 of 2
+
+Keep zero as the first choice
+Before
+The suite already checked double negation of integer zero.
+Now
+Two more checks give zero and 0.0 a fallback of five. Each returns its original zero.
+IN PRACTICE
+The first choice is numeric zero
+Choosing between zero and five returns zero, including when written as 0.0.
+
+No problems found in this goal
+
+Compare before & after (1 case)
+How this was checked
+Inspect the code
+1 change across 1 file
+→
+Looks good
+Comment
+←
+Summary
+Next: Goal 2 →
+
+===== goal-2 =====
+Nine more checks for how searches treat zero and true or false
+Summary
+Architecture
+Review
+Goal 2 of 2
+Contents
+Comments
+
+Goal 2 of 2
+
+Tell truth tests apart from equality tests
+Before
+This set of twelve mixed records was absent.
+Now
+Seven searches distinguish a true value from one equal to the literal true.
+IN PRACTICE
+Compare a field directly to true or false
+Only the matching boolean is selected. Zero and one stay out.
+Keep rows based on the field itself
+Both zeros, ones and nonempty containers count as true. Negation picks false, null and empty containers. Double negation restores the first group.
+Use a constant true or false as the condition
+The filter keeps all twelve rows or none.
+
+No problems found in this goal
+
+Compare before & after (3 cases)
+Inspect the code
+1 change across 1 file
+→
+Looks good
+Comment
+Run the filter examples
+BEFORE
+
+73 of 74 automated checks passed, 1 was skipped.
+
+NOW
+
+80 of 81 automated checks passed, 1 was skipped.
+
+Show what was printed
+Run both with the other language checks
+←
+Goal 1
+Back to the summary
+Finish review…

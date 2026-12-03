@@ -1,0 +1,4 @@
+ok: 1 intents, 3 changes, 3 components, 0 findings, 3 tour stops; 0 error(s), 0 warning(s)
+Second reader (findings): 0 confirmed, 0 disputed, 0 unclear, 0 stale, 0 unchecked
+Second reader (rows): 0 confirmed, 0 disputed, 0 unclear, 0 stale, 3 unchecked
+Live recipe: not registered

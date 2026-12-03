@@ -1,0 +1,204 @@
+
+===== summary-desktop =====
+changemap
+Summary
+Architecture
+Review
+Comments
+Set several namespace fields in one template statement
+
+A namespace holds values a template can update. Authors can now unpack several values into its fields with one assignment.
+
+More (1 sentence)
+Start the review →
+
+1 goal · 2 problems to check
+
+What this change does
+goal
+1
+Update namespace fields together
+2 problems
+→
+BEFORE
+Assigning two namespace fields together stopped at the comma with a syntax error.
+NOW
+The same statement updates both fields. Two other forms of assignment now accept inputs they rejected.
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== summary-mobile =====
+changemap
+Summary
+Architecture
+Review
+Set several namespace fields in one template statement
+
+A namespace holds values a template can update. Authors can now unpack several values into its fields with one assignment.
+
+More (1 sentence)
+Start the review →
+
+1 goal · 2 problems to check
+
+What this change does
+goal
+1
+Update namespace fields together
+2 problems
+→
+BEFORE
+Assigning two namespace fields together stopped at the comma with a syntax error.
+NOW
+The same statement updates both fields. Two other forms of assignment now accept inputs they rejected.
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== goal-1 =====
+Set several namespace fields in one template statement
+Summary
+Architecture
+Review
+Goal 1 of 1
+Contents
+Comments
+Update namespace fields together
+Before
+Assigning two namespace fields together stopped at the comma with a syntax error.
+Now
+The same statement updates both fields. Two other forms of assignment now accept inputs they rejected.
+From an assignment in a template to its rendered values
+CHANGED
+Read every destination
+Recognize namespace fields throughout a list.
+CHANGED
+Prepare an ordinary assignment
+Run the namespace checks before writing the targets.
+CHANGED
+Render the result
+The regression example yields 13 and 37.
+IN PRACTICE
+A template increments two fields starting at 12 and 36 in one assignment
+It renders 13 and 37.
+A direct assignment writes a field on an ordinary dictionary
+Rendering still raises that error.
+Problems in this goal
+2
+Medium
+Capturing a block can now write into an ordinary dictionary
+A template that used to stop with an error now stores its captured text in the supplied dictionary.
+Open →
+Low
+A numeric field name now passes the parser
+Open →
+Compare before & after (2 cases)
+Inspect the code
+4 changes across 5 files
+→
+Looks good
+Comment
+Increment two fields in one statement
+Before
+
+two fields TemplateSyntaxError expected token 'end of statement block', got ','
+
+block and dictionary TemplateRuntimeError cannot assign attribute on non-namespace object
+
+non-name field TemplateSyntaxError expected token 'name', got 'integer'
+
+Now
+
+two fields 13|37
+
+block and dictionary hello
+
+non-name field ok
+
+Show what was printed
+Compare the two ways to write a dictionary field
+←
+Summary
+Back to the summary
+Finish review…
+
+===== finding-1 =====
+Set several namespace fields in one template statement
+Summary
+Architecture
+Review
+Goal 1 · Problem 1 of 2
+Contents
+Comments
+
+←Goal 1:Update namespace fields together
+
+Medium
+Capturing a block can now write into an ordinary dictionary
+
+A template that used to stop with an error now stores its captured text in the supplied dictionary.
+
+Ask the agent to fix this
+Not a problem
+Comment
+How do we know this?
+What was it like before? (1 case)
+See where this happens in the code
+Opens the code right where the problem is
+→
+Compare the two ways to write a dictionary field
+Before
+
+block and dictionary TemplateRuntimeError cannot assign attribute on non-namespace object
+
+Now
+
+block and dictionary hello
+
+Show what was printed
+←
+Goal 1
+Next: Goal 1 · Problem 2 →
+
+===== finding-2 =====
+Set several namespace fields in one template statement
+Summary
+Architecture
+Review
+Goal 1 · Problem 2 of 2
+Contents
+Comments
+
+←Goal 1:Update namespace fields together
+
+Low
+A numeric field name now passes the parser
+
+A mistyped field such as a number after a dot can go through rendering without the previous syntax error.
+
+Ask the agent to fix this
+Not a problem
+Comment
+How do we know this?
+What was it like before? (1 case)
+See where this happens in the code
+Opens the code right where the problem is
+→
+Try a number after the dot
+Before
+
+non-name field TemplateSyntaxError expected token 'name', got 'integer'
+
+Now
+
+non-name field ok
+
+←
+Goal 1 · Problem 1
+Back to the summary
+Finish review…

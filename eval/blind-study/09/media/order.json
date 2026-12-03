@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "order",
+  "command": "/home/admin/.local/share/mise/installs/node/24.22.0/bin/node --input-type=module -e 'import {registerHooks} from '\\''node:module'\\'';\nregisterHooks({resolve(specifier,context,next) {return next(specifier.startsWith('\\''./'\\'') && specifier.endsWith('\\''.js'\\'') ? specifier.slice(0,-3)+'\\''.ts'\\'' : specifier,context)}});\nconst {default:PQueue} = await import('\\''./source/index.ts'\\'');\nconst q = new PQueue({concurrency:1,autoStart:false});\nconst order=[]; for (const [id,p] of [['\\''first'\\'',Infinity],['\\''normal'\\'',0],['\\''second'\\'',Infinity],['\\''last'\\'',-Infinity],['\\''third'\\'',Infinity]]) q.add(()=>order.push(id),{priority:p}); q.start(); await q.onIdle(); console.log(order.join('\\'', '\\''));'",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:56:26.803Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 47,
+    "output": "third, second, first, normal, last",
+    "lines": 1,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 45,
+    "output": "first, second, third, normal, last",
+    "lines": 1,
+    "cut": 0
+  }
+}

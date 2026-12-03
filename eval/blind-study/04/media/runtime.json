@@ -1,0 +1,30 @@
+{
+  "kind": "run",
+  "id": "runtime",
+  "command": "python3 -c 'from itsdangerous import TimedSerializer, TimestampSigner\nsigner = TimestampSigner(\"sample\")\nsigned = signer.sign(\"item\")\nprint(\"default return:\", type(signer.unsign(signed)).__name__)\nprint(\"with timestamp:\", [type(v).__name__ for v in signer.unsign(signed, return_timestamp=True)])\nprint(\"serializer default:\", TimedSerializer.default_signer.__name__)'",
+  "cwd": null,
+  "env": {
+    "PYTHONPATH": "src"
+  },
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:56:35.888Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 40,
+    "output": "default return: bytes\nwith timestamp: ['bytes', 'datetime']\nserializer default: TimestampSigner",
+    "lines": 3,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 38,
+    "output": "default return: bytes\nwith timestamp: ['bytes', 'datetime']\nserializer default: TimestampSigner",
+    "lines": 3,
+    "cut": 0
+  }
+}

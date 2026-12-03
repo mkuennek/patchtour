@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "order",
+  "command": "python3 /tmp/cm-blind-a/rg-probe.py order",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:57:13.256Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 28,
+    "output": "arguments ['hit', '-j1', '-l0', 'first', '--in', 'text', '--in0', 'zero'] exit 2 stdout b'' stderr b'rg: unrecognized flag --in\\n'",
+    "lines": 1,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 31,
+    "output": "arguments ['hit', '-j1', '-l0', 'first', '--in', 'text', '--in0', 'zero'] exit 0 stdout b'first\\x00middle\\x00has\\nnewline\\x00last\\x00' stderr b''",
+    "lines": 1,
+    "cut": 0
+  }
+}

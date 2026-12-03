@@ -1,0 +1,30 @@
+{
+  "kind": "run",
+  "id": "numeric",
+  "command": "python3 -c 'from jinja2 import Environment\ne = Environment()\ncases = [\n(\"two fields\",\"{% set ns = namespace(a=12, b=36) %}{% set ns.a, ns.b = ns.a + 1, ns.b + 1 %}{{ ns.a }}|{{ ns.b }}\"),\n(\"ordinary dictionary\",\"{% set d.x = 1 %}\"),\n(\"block and dictionary\",\"{% set d.x %}hello{% endset %}{{ d.x }}\"),\n(\"non-name field\",\"{% set ns = namespace() %}{% set ns.123 = 4 %}ok\"),\n]\nfor label, text in cases[3:]:\n    try:\n        print(label, e.from_string(text).render(d={}))\n    except Exception as exc:\n        print(label, type(exc).__name__, str(exc))'",
+  "cwd": null,
+  "env": {
+    "PYTHONPATH": "src:/nix/store/av34r8329dk7ibn1ijn6qdczbj6m2syk-python3.14-markupsafe-3.0.4/lib/python3.14/site-packages"
+  },
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:59:04.474Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 43,
+    "output": "non-name field TemplateSyntaxError expected token 'name', got 'integer'",
+    "lines": 1,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 49,
+    "output": "non-name field ok",
+    "lines": 1,
+    "cut": 0
+  }
+}

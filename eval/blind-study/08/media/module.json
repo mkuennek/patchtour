@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "module",
+  "command": "/home/admin/.local/share/mise/installs/node/24.22.0/bin/node --input-type=module -e 'import {InvalidOptionArgumentError as Alias, InvalidArgumentError as ErrorType} from '\\''./index.js'\\''; console.log(Alias === ErrorType, new Alias('\\''oops'\\'').name);'",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:56:26.482Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 23,
+    "output": "true InvalidArgumentError",
+    "lines": 1,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 25,
+    "output": "true InvalidArgumentError",
+    "lines": 1,
+    "cut": 0
+  }
+}

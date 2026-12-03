@@ -1,0 +1,5 @@
+Project: itsdangerous
+Origin: https://github.com/pallets/itsdangerous.git
+Base: 91952b90cd5c9e8b36f20a2bf05e0496e55c13c3
+Head: c294b2fb47447d83be02470525c9c6292ce5fd74
+Complexity rationale: Small; two comment-only line edits in one module, no runtime logic changes.

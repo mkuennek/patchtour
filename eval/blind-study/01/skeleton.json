@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "repo": "click",
+  "root": "/tmp/cm-blind-a/click",
+  "base": "c4dd0cd^",
+  "head": "c4dd0cd",
+  "branch": "",
+  "baseSha": "5e7cf6b6db197de4259e91b299bd4313beb481b4",
+  "headSha": "c4dd0cd968f61d0ee7a163af810bd695ed893ec3",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T21:55:34.170Z",
+  "commits": [
+    {
+      "sha": "c4dd0cd",
+      "subject": "Stop passing a deprecated command's help text through `gettext`"
+    }
+  ],
+  "files": [
+    {
+      "path": "CHANGES.md",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "CHANGES.md#1",
+          "lines": [
+            29,
+            36
+          ],
+          "additions": 2,
+          "deletions": 0,
+          "context": "Unreleased"
+        }
+      ]
+    },
+    {
+      "path": "src/click/core.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "hunks": [
+        {
+          "ref": "src/click/core.py#1",
+          "lines": [
+            1256,
+            1262
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "class Command:"
+        },
+        {
+          "ref": "src/click/core.py#2",
+          "lines": [
+            1289,
+            1295
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "class Command:"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_commands.py",
+      "status": "modified",
+      "additions": 20,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "tests/test_commands.py#1",
+          "lines": [
+            584,
+            609
+          ],
+          "additions": 20,
+          "deletions": 0,
+          "context": "def test_deprecated_empty_help_no_leading_space(runner, doc, deprecated):"
+        }
+      ]
+    }
+  ]
+}

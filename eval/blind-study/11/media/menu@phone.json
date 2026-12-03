@@ -1,0 +1,36 @@
+{
+  "kind": "shots",
+  "id": "menu@phone",
+  "group": "menu",
+  "variant": "phone",
+  "label": "390 pixels wide",
+  "capturedAt": "2026-12-01T22:01:26.613Z",
+  "before": {
+    "file": "menu@phone.before.png",
+    "type": "png",
+    "width": 390,
+    "height": 800,
+    "bytes": 34127
+  },
+  "after": {
+    "file": "menu@phone.after.png",
+    "type": "png",
+    "width": 390,
+    "height": 800,
+    "bytes": 35079
+  },
+  "view": {
+    "version": 2,
+    "crop": null,
+    "diff": [
+      {
+        "x": 88,
+        "y": 656,
+        "width": 264,
+        "height": 112
+      }
+    ],
+    "start": 657,
+    "readable": true
+  }
+}

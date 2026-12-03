@@ -1,0 +1,311 @@
+{
+  "title": "Queued work keeps its place and reports its priority",
+  "why": "A task queue rejects unusable priorities, keeps equally urgent work in order and reports a task’s updated priority when it starts.",
+  "intents": [
+    {
+      "id": "admission",
+      "title": "Reject unusable priorities when a task is added",
+      "before": "A nonnumeric value or an undefined arithmetic result could enter the queue.",
+      "after": "The queue rejects invalid priorities before adding work. Both infinities and the default are allowed.",
+      "changes": [
+        {
+          "id": "validate",
+          "title": "Check the priority before inserting work",
+          "note": "NaN and non-numbers reject the promise returned by add with TypeError. An omitted or undefined priority still defaults to zero.",
+          "refs": [
+            "source/index.ts:521-525"
+          ]
+        },
+        {
+          "id": "contract",
+          "title": "Publish and exercise the input rules",
+          "note": "Both sets of API documentation name the allowed extremes. Tests check the rejected promise and verify the queue stayed empty.",
+          "refs": [
+            "source/options.ts",
+            "readme.md",
+            "test/validation.ts"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Submit tasks with NaN, the text “1”, or a valid extreme priority",
+          "before": "All four inputs could run a task.",
+          "after": "NaN and text reject before the task runs. Positive and negative infinity still run.",
+          "tested": "yes",
+          "test": "The validation test checks rejection, queue size and the accepted extremes.",
+          "seen": "invalid"
+        }
+      ],
+      "show": "invalid"
+    },
+    {
+      "id": "order",
+      "title": "Keep the arrival order of tasks tied for first place",
+      "before": "Adding another task with infinite priority could move it ahead of earlier peers.",
+      "after": "Equal highest priorities keep their arrival order, even across a lower-priority entry.",
+      "changes": [
+        {
+          "id": "ties",
+          "title": "Treat two equal infinite priorities as a tie",
+          "note": "Insertion used subtraction to compare equal infinities, producing NaN during a search. Equality is now checked first.",
+          "refs": [
+            "source/priority-queue.ts#1"
+          ]
+        },
+        {
+          "id": "order-tests",
+          "title": "Exercise the default queue and the public scheduler",
+          "note": "The tests interleave priorities and check the order of three highest-priority tasks. A separate case checks the lowest priority.",
+          "refs": [
+            "test/priority-queue.ts:178-205",
+            "test/basic.ts"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Add three highest-priority jobs interspersed with lower priorities",
+          "before": "The three could start in reverse arrival order.",
+          "after": "The three start first in arrival order, then the ordinary job, then the lowest-priority job.",
+          "tested": "yes",
+          "test": "The integration test adds five jobs to a paused queue with one worker.",
+          "seen": "order"
+        }
+      ],
+      "show": "order"
+    },
+    {
+      "id": "place",
+      "title": "Keep a waiting task in place when its priority stays the same",
+      "before": "Reapplying a task’s current priority could send it behind equal-priority peers.",
+      "after": "Writing the same priority leaves its place intact.",
+      "changes": [
+        {
+          "id": "same",
+          "title": "Skip removal and reinsertion for an unchanged priority",
+          "note": "The scheduler checks that the id exists before returning early. A missing id still raises an error.",
+          "refs": [
+            "source/priority-queue.ts#2"
+          ]
+        },
+        {
+          "id": "place-tests",
+          "title": "Check positions and missing identifiers",
+          "note": "Tests reapply the same priority in a three-job queue and exercise a missing identifier.",
+          "refs": [
+            "test/priority-queue.ts:206-230"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Reapply priority 1 to the first of three waiting tasks with priority 1",
+          "before": "The first task moved behind its two peers.",
+          "after": "The tasks start in their original order.",
+          "tested": "yes",
+          "test": "The priority queue tests preserve the original order after two no-op changes.",
+          "seen": "place"
+        }
+      ],
+      "show": "place"
+    },
+    {
+      "id": "monitor",
+      "title": "Report the priority in effect when a task starts",
+      "before": "A task whose priority changed while waiting still reported its initial value once running.",
+      "after": "With a unique task identifier, running work reports the priority set while it waited.",
+      "changes": [
+        {
+          "id": "remember",
+          "title": "Track priority on waiting work",
+          "note": "The waiting entry stores its id and initial priority and supplies the running task report when work starts.",
+          "refs": [
+            "source/index.ts#1",
+            "source/index.ts:526-528",
+            "source/index.ts#3"
+          ]
+        },
+        {
+          "id": "update",
+          "title": "Update the matching waiting entry",
+          "note": "After changing the schedule, the queue updates the first matching waiting record. Matching by identifier relies on uniqueness.",
+          "refs": [
+            "source/index.ts#4"
+          ]
+        },
+        {
+          "id": "monitor-tests",
+          "title": "Read the priority from inside the task",
+          "note": "The debug test holds a task behind a blocker, raises its priority from 1 to 5 and reads its report when it starts.",
+          "refs": [
+            "test/debug.ts"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Raise a waiting task’s priority from 1 to 5 and read it while running",
+          "before": "It reported 1.",
+          "after": "It reports 5.",
+          "tested": "yes",
+          "test": "test/debug.ts reads runningTasks from inside the task.",
+          "seen": "observe"
+        },
+        {
+          "when": "Reuse one identifier for two tasks with initial priorities 1 and 2",
+          "before": "Raising the second task to 3 left both reports at their original values.",
+          "after": "The second task still reports 2 and the first now reports 3.",
+          "tested": "no",
+          "test": "The documented contract calls for a unique identifier. The capture deliberately reuses one.",
+          "seen": "duplicate",
+          "finding": "shared-id"
+        }
+      ],
+      "show": "observe"
+    }
+  ],
+  "limits": [
+    "Positive and negative infinity are accepted on submission. Changing a waiting task’s priority still requires a finite number.",
+    "The task identifier is documented as unique. Reusing an identifier can make the report disagree with scheduling."
+  ],
+  "findings": [
+    {
+      "id": "shared-id",
+      "title": "Sharing an identifier can label the wrong task",
+      "severity": "low",
+      "impact": "When two tasks share a name, one can report the new priority even though the other moved in the schedule.",
+      "detail": "The default queue finds the first matching id in priority order. The waiting set finds the first matching id in insertion order. Those can be different tasks. The README calls for a unique id.",
+      "file": "source/index.ts",
+      "line": 739,
+      "verified": "Ran two tasks with the same id at priorities 1 and 2 and changed that id to 3 before starting.",
+      "seen": "duplicate"
+    }
+  ],
+  "tour": [
+    {
+      "id": "invalid",
+      "title": "Submit a mix of valid and invalid priorities",
+      "say": "Read the outcome of each submission. Each accepted task is started before the next submission.",
+      "intent": "admission",
+      "run": "invalid",
+      "refs": [
+        "source/index.ts:521-525"
+      ]
+    },
+    {
+      "id": "order",
+      "title": "Insert three jobs at the highest priority",
+      "say": "One worker records the order of five jobs after the queue starts.",
+      "intent": "order",
+      "run": "order",
+      "refs": [
+        "test/basic.ts"
+      ]
+    },
+    {
+      "id": "place",
+      "title": "Reapply the first job’s priority",
+      "say": "Three jobs start with priority 1. Compare which job runs first.",
+      "intent": "place",
+      "run": "place",
+      "refs": [
+        "source/priority-queue.ts#2"
+      ]
+    },
+    {
+      "id": "observe",
+      "title": "Raise one waiting task from 1 to 5",
+      "say": "The task prints its reported priority once it starts.",
+      "intent": "monitor",
+      "run": "observe",
+      "refs": [
+        "test/debug.ts"
+      ]
+    },
+    {
+      "id": "duplicate",
+      "title": "Reuse a task identifier",
+      "say": "Two tasks share an identifier here, outside the documented unique-id rule. Compare their reported priorities after raising the scheduled first task to 3.",
+      "intent": "monitor",
+      "run": "duplicate",
+      "refs": [
+        "source/index.ts#4"
+      ]
+    }
+  ],
+  "system": {
+    "name": "p-queue",
+    "description": "Schedules asynchronous tasks by priority.",
+    "people": [
+      {
+        "id": "caller",
+        "name": "Library user",
+        "description": "Uses the library from application code."
+      }
+    ],
+    "externals": [],
+    "containers": [
+      {
+        "id": "library",
+        "name": "p-queue",
+        "technology": "Node.js library",
+        "description": "Queued work keeps its place and reports its priority",
+        "components": [
+          {
+            "id": "api",
+            "name": "Task scheduler",
+            "description": "Accepts work, changes priorities and reports running tasks.",
+            "status": "changed",
+            "files": [
+              "source/index.ts",
+              "test/basic.ts",
+              "test/debug.ts",
+              "test/validation.ts"
+            ]
+          },
+          {
+            "id": "sorted",
+            "name": "Waiting order",
+            "description": "Stores waiting tasks in priority order.",
+            "status": "changed",
+            "files": [
+              "source/priority-queue.ts",
+              "test/priority-queue.ts"
+            ]
+          },
+          {
+            "id": "rules",
+            "name": "Public options",
+            "description": "Documents the priority accepted at submission.",
+            "status": "changed",
+            "files": [
+              "source/options.ts",
+              "readme.md"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "status": "unchanged",
+        "from": "caller",
+        "to": "api",
+        "label": "submits and observes tasks"
+      },
+      {
+        "status": "unchanged",
+        "from": "api",
+        "to": "sorted",
+        "label": "orders waiting tasks with"
+      },
+      {
+        "status": "unchanged",
+        "from": "caller",
+        "to": "rules",
+        "label": "consults"
+      }
+    ]
+  }
+}

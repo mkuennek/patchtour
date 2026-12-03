@@ -1,0 +1,72 @@
+diff --git a/changelog.d/1646.change.md b/changelog.d/1646.change.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..38a2f65a07ecb0e2248b1574158abc9938ef1c21
+--- /dev/null
++++ b/changelog.d/1646.change.md
+@@ -0,0 +1 @@
++Improve `attrs.astuple()` performance for dictionary keys and values of exact atomic types by avoiding redundant _attrs_-class detection.
+diff --git a/src/attr/_funcs.py b/src/attr/_funcs.py
+index c88c175a15034f4f8ec4528747e2a8654d920676..9dd9d1e17a7ca3e0bff5df37b8c3a0768364c4d0 100644
+--- a/src/attr/_funcs.py
++++ b/src/attr/_funcs.py
+@@ -325,7 +325,8 @@ def astuple(
+                                     tuple_factory=tuple_factory,
+                                     retain_collection_types=retain,
+                                 )
+-                                if has(kk.__class__)
++                                if type(kk) not in _ATOMIC_TYPES
++                                and has(kk.__class__)
+                                 else kk
+                             ),
+                             (
+@@ -334,7 +335,8 @@ def astuple(
+                                     tuple_factory=tuple_factory,
+                                     retain_collection_types=retain,
+                                 )
+-                                if has(vv.__class__)
++                                if type(vv) not in _ATOMIC_TYPES
++                                and has(vv.__class__)
+                                 else vv
+                             ),
+                         )
+diff --git a/tests/test_funcs.py b/tests/test_funcs.py
+index f35a9a564bb54f489cfd1b43b17fcb36b7a059ff..9cc0c94e62c222a7c26457cd86fa4d5084c736e8 100644
+--- a/tests/test_funcs.py
++++ b/tests/test_funcs.py
+@@ -409,6 +409,36 @@ class TestAsTuple:
+         assert tuple_factory([1, {"a": tuple_factory([4, 5])}]) == res
+         assert isinstance(res, tuple_factory)
+ 
++    @pytest.mark.parametrize("retain", [False, True])
++    @pytest.mark.parametrize("container", MAPPING_TYPES)
++    def test_dict_atomic_and_subclass(self, C, retain, container):
++        """
++        Atomic dict entries retain their values and subclasses, while attrs
++        instances are recursively converted.
++        """
++
++        class IntSub(int):
++            pass
++
++        mapping = container({"one": 1, "two": IntSub(2), "three": C(3, 4)})
++        result = astuple(C(mapping, 9), retain_collection_types=retain)
++
++        assert ({"one": 1, "two": 2, "three": (3, 4)}, 9) == result
++        assert (container if retain else dict) is type(result[0])
++        assert IntSub is type(result[0]["two"])
++
++    @pytest.mark.parametrize("retain", [False, True])
++    @pytest.mark.parametrize("container", MAPPING_TYPES)
++    def test_dict_atomic_keys(self, C, retain, container):
++        """
++        Atomic dictionary keys are preserved by recursive tuple conversion.
++        """
++        mapping = container({1: "one", 2: "two"})
++        result = astuple(C(mapping, 9), retain_collection_types=retain)
++
++        assert (mapping, 9) == result
++        assert (container if retain else dict) is type(result[0])
++
+     @given(container=st.sampled_from(SEQUENCE_TYPES))
+     def test_lists_tuples_retain_type(self, container, C):
+         """

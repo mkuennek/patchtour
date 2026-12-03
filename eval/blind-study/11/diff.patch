@@ -1,0 +1,327 @@
+diff --git a/sqlite_web/sqlite_web.py b/sqlite_web/sqlite_web.py
+index 71d0e9956e25a90b69f2401215f1788532df75cc..995b9961412a8fe07c03bf073768633a0994daae 100755
+--- a/sqlite_web/sqlite_web.py
++++ b/sqlite_web/sqlite_web.py
+@@ -1303,8 +1303,13 @@ def table_row_detail(table, pk):
+         table_pk=table_pk)
+ 
+ @app.route('/<table>/query/', methods=['GET', 'POST'])
+-@require_table
+ def table_query(table):
++    if table not in get_dataset().cached_tables():
++        # A bookmark can outlive its table, e.g. after an import from
++        # another database. Keep the sql, drop the table context.
++        if request.values.get('sql'):
++            return redirect(url_for('generic_query', sql=request.values['sql']))
++        abort(404)
+     return _query_view('table_query.html', table)
+ 
+ def export(query, export_format, table=None):
+diff --git a/sqlite_web/static/css/sqlbrowse.css b/sqlite_web/static/css/sqlbrowse.css
+index 3e09f046c85107cda9faf0853fe025aa0e88662f..f200eca682e50e79431c332d17e59b34c129dd20 100644
+--- a/sqlite_web/static/css/sqlbrowse.css
++++ b/sqlite_web/static/css/sqlbrowse.css
+@@ -36,9 +36,27 @@ nav.primary-nav {
+ #sidebar .nav > li > a {
+     padding: 3px 10px;
+ }
++.btn-group .dropdown-menu {
++    /* The theme drops the top border to merge a menu into its split
++       button, but our menus are offset and right-aligned. Restore the
++       Bootstrap default. */
++    border-top-width: 1px;
++}
+ .create-table-menu {
+     min-width: 16rem;
+ }
++/* Compact menus on the query toolbar, SQL Help and Bookmarks. */
++div#bookmarks {
++    min-width: 250px;
++}
++form#query-form .dropdown-item,
++form#query-form .dropdown-item-text {
++    font-size: 0.8rem;
++    padding: 0.2rem 1rem;
++}
++form#query-form .dropdown-divider {
++    margin: 0.25rem 0;
++}
+ .btn-outline-secondary {
+     /* The theme's secondary is too pale for outline buttons on white. */
+     color: #555555;
+diff --git a/sqlite_web/static/js/app.js b/sqlite_web/static/js/app.js
+index b8fc5737922e0df6d8872e396e0de9c89fda6b91..572698014c4b2ce1d776fdee52614ff370a4e09b 100644
+--- a/sqlite_web/static/js/app.js
++++ b/sqlite_web/static/js/app.js
+@@ -208,7 +208,14 @@ App = window.App || {};
+ 
+     Bookmarks = function() {};
+ 
+-    Bookmarks.prototype.initialize = function() {
++    /* Bookmarks remember the query page they were saved on. Each entry is
++       a [name, sql, table] triple, table being '' for the generic page.
++       Entries stored by older versions lack the table and migrate on
++       read. */
++    Bookmarks.prototype.initialize = function(options) {
++        this.table = options.table;
++        this.queryUrl = options.queryUrl;
++        this.tableQueryUrl = options.tableQueryUrl;
+         this.bkList = [];
+         this.bk = {};
+         this.container = $('div#bookmarks');
+@@ -218,16 +225,15 @@ App = window.App || {};
+         this.btnAdd = $('button#add-bookmark');
+         this.btnSave = this.modal.find('button#save-bookmark');
+         this.frmSave = this.modal.find('form');
++        this.inpFile = $('input#import-bookmarks');
+ 
+         var queries = JSON.parse(localStorage.getItem(nsKey('bookmarks')) || '[]');
+         for (var i = 0; i < queries.length; i++) {
+-            var name = queries[i][0],
+-                sql = queries[i][1];
++            var name = queries[i][0];
+             if (!(name in this.bk)) {
+                 this.bkList.push(name);
+-                this.bk[name] = sql;
++                this.bk[name] = [queries[i][1], queries[i][2] || ''];
+             }
+-
+         }
+ 
+         this.bindHandlers();
+@@ -253,23 +259,44 @@ App = window.App || {};
+             self.saveBookmark();
+             self.modal.modal('hide');
+         });
+-    };
+ 
+-    Bookmarks.prototype.saveBookmark = function() {
+-        var name = this.inpName.val();
+-        if (!name) return;
++        this.inpFile.on('change', function() {
++            if (this.files.length) {
++                self.importFile(this.files[0]);
++            }
++            this.value = '';
++        });
++    };
+ 
++    /* Add or overwrite a bookmark, moving it to the front. */
++    Bookmarks.prototype.add = function(name, sql, table) {
+         var i = this.bkList.indexOf(name);
+         if (i >= 0) {
+             this.bkList.splice(i, 1);
+         }
+         this.bkList.unshift(name);
+-        this.bk[name] = this.sqlTextarea.val();
++        this.bk[name] = [sql, table];
++    };
+ 
++    Bookmarks.prototype.saveBookmark = function() {
++        var name = this.inpName.val();
++        if (!name) return;
++
++        this.add(name, this.sqlTextarea.val(), this.table);
+         this.saveData();
+         this.populateMenu();
+     };
+ 
++    /* The query page a bookmark navigates to, with its sql attached. */
++    Bookmarks.prototype.bookmarkUrl = function(name) {
++        var sql = this.bk[name][0],
++            table = this.bk[name][1],
++            url = table
++                ? this.tableQueryUrl.replace('__TABLE__', encodeURIComponent(table))
++                : this.queryUrl;
++        return url + '?sql=' + encodeURIComponent(sql);
++    };
++
+     Bookmarks.prototype.deleteBookmark = function(name) {
+         if (!name) return;
+         var i = this.bkList.indexOf(name);
+@@ -281,12 +308,59 @@ App = window.App || {};
+         this.populateMenu();
+     };
+ 
+-    Bookmarks.prototype.saveData = function() {
++    Bookmarks.prototype.serialize = function() {
+         var accum = [];
+         for (var i = 0; i < this.bkList.length; i++) {
+-            accum.push([this.bkList[i], this.bk[this.bkList[i]]]);
++            var name = this.bkList[i];
++            accum.push([name, this.bk[name][0], this.bk[name][1]]);
+         }
+-        localStorage.setItem(nsKey('bookmarks'), JSON.stringify(accum));
++        return accum;
++    };
++
++    Bookmarks.prototype.saveData = function() {
++        localStorage.setItem(nsKey('bookmarks'), JSON.stringify(this.serialize()));
++    };
++
++    Bookmarks.prototype.exportFile = function() {
++        var blob = new Blob([JSON.stringify(this.serialize(), null, 2)],
++                            {'type': 'application/json'}),
++            url = URL.createObjectURL(blob),
++            link = $('<a></a>').attr({'href': url, 'download': 'bookmarks.json'});
++        link.appendTo('body');
++        link[0].click();
++        link.remove();
++        URL.revokeObjectURL(url);
++    };
++
++    /* Validate the whole file, then merge. Imported names win and the
++       file's first bookmark ends up at the front of the menu. */
++    Bookmarks.prototype.importFile = function(file) {
++        var self = this,
++            reader = new FileReader();
++        reader.onload = function() {
++            var entries = null;
++            try {
++                entries = JSON.parse(reader.result);
++            } catch (e) {}
++            var valid = Array.isArray(entries) && entries.every(function(entry) {
++                return Array.isArray(entry) &&
++                    (entry.length == 2 || entry.length == 3) &&
++                    typeof entry[0] === 'string' && entry[0] &&
++                    typeof entry[1] === 'string' &&
++                    (entry.length == 2 || typeof entry[2] === 'string');
++            });
++            if (!valid) {
++                alert('Import failed. Expected a JSON list of ' +
++                      '[name, sql, table] entries.');
++                return;
++            }
++            for (var i = entries.length - 1; i >= 0; i--) {
++                self.add(entries[i][0], entries[i][1], entries[i][2] || '');
++            }
++            self.saveData();
++            self.populateMenu();
++        };
++        reader.readAsText(file);
+     };
+ 
+     Bookmarks.prototype.populateMenu = function() {
+@@ -296,27 +370,32 @@ App = window.App || {};
+             this.container.append(
+                 $('<span class="dropdown-item-text text-muted small"></span>')
+                     .text('No bookmarks yet'));
++            this.appendTransfer();
+             return;
+         }
+         for (var i = 0; i < this.bkList.length; i++) {
+             var name = this.bkList[i],
+-                sql = this.bk[name];
++                table = this.bk[name][1];
+ 
+             var elem = $(
+-                '<div class="dropdown-item" style="min-width: 250px;">' +
++                '<div class="dropdown-item">' +
+                 '<a class="bk-delete float-right" href="#">X</a>' +
+                 '<a class="bk" href="#" style="display: block;"></a> ' +
+                 '</div>');
+             elem.data('name', name);
+             elem.find('a.bk').text(name);
++            if (table) {
++                elem.find('a.bk').append(
++                    $('<small class="text-muted ml-2"></small>')
++                        .text('(' + table + ')'));
++            }
+             var bookmark = elem.find('a.bk'),
+                 del = elem.find('a.bk-delete');
+ 
+             bookmark.on('click', function(e) {
+                 e.preventDefault();
+                 var name = $(this).parent().data('name');
+-                self.sqlTextarea.val(self.bk[name]);
+-                self.sqlTextarea.parents('form').submit();
++                window.location = self.bookmarkUrl(name);
+             });
+             del.on('click', function(e) {
+                 e.preventDefault();
+@@ -325,6 +404,23 @@ App = window.App || {};
+             });
+             this.container.append(elem);
+         }
++        this.appendTransfer();
++    };
++
++    /* Export and import entries at the bottom of the dropdown. */
++    Bookmarks.prototype.appendTransfer = function() {
++        var self = this;
++        this.container.append($('<div class="dropdown-divider"></div>'));
++        this.container.append(
++            $('<a class="dropdown-item" href="#">Export</a>').on('click', function(e) {
++                e.preventDefault();
++                self.exportFile();
++            }));
++        this.container.append(
++            $('<a class="dropdown-item" href="#">Import</a>').on('click', function(e) {
++                e.preventDefault();
++                self.inpFile.trigger('click');
++            }));
+     };
+ 
+     Recent = function() {};
+diff --git a/sqlite_web/templates/query_form.html b/sqlite_web/templates/query_form.html
+index 37f25d65f183b74ac3b4a1d2bcdd61651b8644d6..6f44403fae3cf60e1d998754682864233576b822 100644
+--- a/sqlite_web/templates/query_form.html
++++ b/sqlite_web/templates/query_form.html
+@@ -32,6 +32,7 @@
+         <div class="dropdown-menu dropdown-menu-right" aria-labelledby="bookmarksButton" id="bookmarks"></div>
+       </div>
+       <button class="btn btn-sm btn-outline-secondary" id="add-bookmark" title="Add Bookmark" type="button">+</button>
++      <input accept="application/json,.json" hidden id="import-bookmarks" type="file" />
+     </div>
+   </div>
+ </form>
+diff --git a/sqlite_web/templates/query_scripts.html b/sqlite_web/templates/query_scripts.html
+index 3f3177eb5bb5eb8a6bd2e0dfa1451700ba4b8cbd..f0768b92b0f783306813170a7177c4a6ada8359c 100644
+--- a/sqlite_web/templates/query_scripts.html
++++ b/sqlite_web/templates/query_scripts.html
+@@ -6,6 +6,10 @@
+     Recent.initialize(sql);
+ 
+     var bookmarks = new App.Bookmarks();
+-    bookmarks.initialize();
++    bookmarks.initialize({
++      table: {{ (table or '')|tojson }},
++      queryUrl: {{ url_for('generic_query')|tojson }},
++      tableQueryUrl: {{ url_for('table_query', table='__TABLE__')|tojson }}
++    });
+   });
+ </script>
+diff --git a/tests.py b/tests.py
+index b7a3aeb8a5dd6e4ec38893bc921deab932fab09f..8151fdc70cada76b2f943725472fcf2ee3199931 100644
+--- a/tests.py
++++ b/tests.py
+@@ -872,6 +872,8 @@ class TestQueryTemplates(BaseAppTestCase):
+             self.assertEqual(r.status_code, 200)
+             self.assertIn(b'name="explain"', r.data)
+             self.assertIn(b'id="bookmark-modal"', r.data)
++            self.assertIn(b'id="import-bookmarks"', r.data)
++            self.assertIn(b'__TABLE__', r.data)
+             self.assertIn(b'id="sql-image-modal"', r.data)
+             self.assertIn(textarea_id, r.data)
+ 
+@@ -887,6 +889,20 @@ class TestQueryTemplates(BaseAppTestCase):
+         self.assertIn(b'copy-row', r.data)
+         self.assertNotIn(b'/users/row/', r.data)
+ 
++    def test_missing_table_query_keeps_sql(self):
++        # A bookmark can reference a dropped or foreign table. Its sql
++        # falls back to the generic query page.
++        r = self.client.get('/nope/query/', query_string={'sql': 'SELECT 1'})
++        self.assertEqual(r.status_code, 302)
++        self.assertIn('/query/?sql=SELECT', r.headers['Location'])
++        r = self.client.get('/nope/query/', query_string={'sql': 'SELECT 1'},
++                            follow_redirects=True)
++        self.assertEqual(r.status_code, 200)
++        self.assertIn(b'SELECT 1', r.data)
++
++    def test_missing_table_query_404s_without_sql(self):
++        self.assertEqual(self.client.get('/nope/query/').status_code, 404)
++
+ 
+ class TestInsertForm(BaseAppTestCase):
+     def test_blank_numeric_inserts_null(self):

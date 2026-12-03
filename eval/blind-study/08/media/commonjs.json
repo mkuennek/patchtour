@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "commonjs",
+  "command": "/home/admin/.local/share/mise/installs/node/24.22.0/bin/node -e 'const c = require('\\''./index.js'\\''); console.log(c.InvalidArgumentError === c.InvalidOptionArgumentError, new c.InvalidOptionArgumentError('\\''oops'\\'').message);'",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:56:26.369Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 33,
+    "output": "true oops",
+    "lines": 1,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 31,
+    "output": "true oops",
+    "lines": 1,
+    "cut": 0
+  }
+}

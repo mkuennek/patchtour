@@ -1,0 +1,147 @@
+{
+  "title": "An oversized suffix now selects the whole file",
+  "why": "A server can honor a request for the last 101 bytes of a 100-byte file by selecting all 100 bytes. Previously the parser discarded this part of the request.",
+  "intents": [
+    {
+      "id": "suffix",
+      "title": "An oversized request gets the whole available range",
+      "before": "Asking for more trailing bytes than a file contained dropped that range.",
+      "after": "The range starts at byte zero and ends at the last available byte.",
+      "changes": [
+        {
+          "id": "clamp",
+          "title": "Start at the first available byte",
+          "note": "A suffix length greater than the file size used to produce a negative starting position. The parser now clamps it to zero. A start past the end still makes a range unsatisfiable.",
+          "refs": [
+            "index.js"
+          ]
+        },
+        {
+          "id": "cases",
+          "title": "Check oversized and empty requests",
+          "note": "The tests ask for 101 bytes of a 100-byte file and for the last zero bytes of a 1000-byte file.",
+          "refs": [
+            "test/range-parser.js"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Ask for the final 101 bytes of a 100-byte file",
+          "before": "The only requested range was unsatisfiable (−1).",
+          "after": "Bytes 0 through 99, inclusive, in one range.",
+          "tested": "yes",
+          "test": "test/range-parser.js asserts type, length, start and end.",
+          "seen": "oversize"
+        },
+        {
+          "when": "Ask for the last zero bytes",
+          "before": "The range was unsatisfiable (−1).",
+          "after": "Still unsatisfiable (−1).",
+          "tested": "yes",
+          "test": "An explicit zero-length suffix test checks −1.",
+          "seen": "zero"
+        },
+        {
+          "when": "Also ask for bytes 0 through 4 in the same request",
+          "before": "Only bytes 0 through 4 survived.",
+          "after": "Both the whole range and bytes 0 through 4 survive with default settings.",
+          "tested": "no",
+          "test": "The added tests cover a single range at a time.",
+          "seen": "mixed"
+        }
+      ],
+      "show": "oversize"
+    }
+  ],
+  "limits": [
+    "This library returns positions. Sending an HTTP response is the caller’s job."
+  ],
+  "findings": [],
+  "tour": [
+    {
+      "id": "oversize",
+      "title": "Request the last 101 bytes of a 100-byte file",
+      "say": "The only range now contains bytes 0 through 99.",
+      "intent": "suffix",
+      "run": "oversize",
+      "refs": [
+        "index.js"
+      ]
+    },
+    {
+      "id": "zero",
+      "title": "Request zero bytes",
+      "say": "Both calls return −1.",
+      "intent": "suffix",
+      "run": "zero",
+      "refs": [
+        "test/range-parser.js"
+      ]
+    },
+    {
+      "id": "mixed",
+      "title": "Request two ranges",
+      "say": "The caller leaves range merging disabled. Compare the number of ranges in each result.",
+      "intent": "suffix",
+      "run": "mixed",
+      "refs": [
+        "index.js"
+      ]
+    }
+  ],
+  "system": {
+    "name": "range-parser",
+    "description": "Parses ranges of a resource requested by a client.",
+    "people": [
+      {
+        "id": "caller",
+        "name": "Library user",
+        "description": "Uses the library from application code."
+      }
+    ],
+    "externals": [],
+    "containers": [
+      {
+        "id": "library",
+        "name": "range-parser",
+        "technology": "Node.js library",
+        "description": "An oversized suffix now selects the whole file",
+        "components": [
+          {
+            "id": "parse",
+            "name": "Byte range parser",
+            "description": "Turns a requested span into inclusive file positions.",
+            "status": "changed",
+            "files": [
+              "index.js"
+            ]
+          },
+          {
+            "id": "spec",
+            "name": "Parser checks",
+            "description": "Check the bounds and the unsatisfiable result.",
+            "status": "changed",
+            "files": [
+              "test/range-parser.js"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "status": "unchanged",
+        "from": "caller",
+        "to": "parse",
+        "label": "requests ranges from"
+      },
+      {
+        "status": "unchanged",
+        "from": "spec",
+        "to": "parse",
+        "label": "exercises"
+      }
+    ]
+  }
+}

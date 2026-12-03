@@ -1,0 +1,6 @@
+Project: jqlang/jq
+Origin: https://github.com/jqlang/jq
+Base: bd56a745624a5246fac7fe80d11a9cd6fb361ddb
+Head: 864d769d888e49621849c8ad616d794f099e713f
+Complexity: medium
+Diff: https://github.com/jqlang/jq/compare/bd56a745624a5246fac7fe80d11a9cd6fb361ddb...864d769d888e49621849c8ad616d794f099e713f

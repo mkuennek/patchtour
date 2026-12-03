@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "repo": "p-queue",
+  "root": "/tmp/cm-blind-c/p-queue",
+  "base": "d65d567^",
+  "head": "d65d567",
+  "branch": "",
+  "baseSha": "e79f970f5ceb42c19f6794c9c39b220570a3310f",
+  "headSha": "d65d567300a696a9e2d0cf641263aa88196499b2",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T21:56:00.927Z",
+  "commits": [
+    {
+      "sha": "d65d567",
+      "subject": "Fix priority edge cases"
+    }
+  ],
+  "files": [
+    {
+      "path": "readme.md",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "hunks": [
+        {
+          "ref": "readme.md#1",
+          "lines": [
+            190,
+            196
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "Type: `object`"
+        }
+      ]
+    },
+    {
+      "path": "source/index.ts",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 1,
+      "hunks": [
+        {
+          "ref": "source/index.ts#1",
+          "lines": [
+            23,
+            31
+          ],
+          "additions": 3,
+          "deletions": 0,
+          "context": "type EventName = keyof EventMap;"
+        },
+        {
+          "ref": "source/index.ts#2",
+          "lines": [
+            518,
+            531
+          ],
+          "additions": 8,
+          "deletions": 0,
+          "context": "export default class PQueue<QueueType extends Queue<RunFunction, EnqueueOptionsT"
+        },
+        {
+          "ref": "source/index.ts#3",
+          "lines": [
+            541,
+            547
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "export default class PQueue<QueueType extends Queue<RunFunction, EnqueueOptionsT"
+        },
+        {
+          "ref": "source/index.ts#4",
+          "lines": [
+            734,
+            746
+          ],
+          "additions": 7,
+          "deletions": 0,
+          "context": "export default class PQueue<QueueType extends Queue<RunFunction, EnqueueOptionsT"
+        }
+      ]
+    },
+    {
+      "path": "source/options.ts",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "hunks": [
+        {
+          "ref": "source/options.ts#1",
+          "lines": [
+            100,
+            106
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "export type Options<QueueType extends Queue<RunFunction, QueueOptions>, QueueOpt"
+        }
+      ]
+    },
+    {
+      "path": "source/priority-queue.ts",
+      "status": "modified",
+      "additions": 7,
+      "deletions": 1,
+      "hunks": [
+        {
+          "ref": "source/priority-queue.ts#1",
+          "lines": [
+            53,
+            60
+          ],
+          "additions": 2,
+          "deletions": 1,
+          "context": "export default class PriorityQueue implements Queue<RunFunction, PriorityQueueOp"
+        },
+        {
+          "ref": "source/priority-queue.ts#2",
+          "lines": [
+            65,
+            75
+          ],
+          "additions": 5,
+          "deletions": 0,
+          "context": "export default class PriorityQueue implements Queue<RunFunction, PriorityQueueOp"
+        }
+      ]
+    },
+    {
+      "path": "test/basic.ts",
+      "status": "modified",
+      "additions": 19,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "test/basic.ts#1",
+          "lines": [
+            1752,
+            1773
+          ],
+          "additions": 19,
+          "deletions": 0,
+          "context": "test('an active listener cannot exceed the concurrency limit', async t => {"
+        }
+      ]
+    },
+    {
+      "path": "test/debug.ts",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "test/debug.ts#1",
+          "lines": [
+            301,
+            323
+          ],
+          "additions": 17,
+          "deletions": 0,
+          "context": "test('isSaturated when concurrency is lowered below the running tasks', async ()"
+        }
+      ]
+    },
+    {
+      "path": "test/priority-queue.ts",
+      "status": "modified",
+      "additions": 53,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "test/priority-queue.ts#1",
+          "lines": [
+            175,
+            230
+          ],
+          "additions": 53,
+          "deletions": 0,
+          "context": "test('PriorityQueue setPriority works when only one live item remains', () => {"
+        }
+      ]
+    },
+    {
+      "path": "test/validation.ts",
+      "status": "modified",
+      "additions": 24,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "test/validation.ts#1",
+          "lines": [
+            200,
+            226
+          ],
+          "additions": 24,
+          "deletions": 0,
+          "context": "test('abort before start rolls back interval count', async () => {"
+        }
+      ]
+    }
+  ]
+}

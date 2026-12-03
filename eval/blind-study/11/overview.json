@@ -1,0 +1,22 @@
+{
+  "title": "Saved queries remember their table and travel as a file",
+  "lead": "People using SQLite through a browser can return to the table where they saved a query and move bookmarks between browser lists. Opening a saved write now gives them a chance to inspect it before it changes the database.",
+  "goals": [
+    {
+      "title": "Reopen a saved query on its original page",
+      "before": "Selecting a bookmark submitted its instructions on the current query page.",
+      "after": "The bookmark opens the saved table or the general page. Changes to data wait for Execute."
+    },
+    {
+      "title": "Take bookmarks to another browser or database",
+      "before": "The browser kept a separate list per database, with no bookmark-file controls.",
+      "after": "The menu exports a file and imports saved queries into the current database’s browser list."
+    },
+    {
+      "title": "Fit the longer menus on the query toolbar",
+      "before": "Bookmark rows set their own minimum width. Query menus used the regular text and spacing.",
+      "after": "The bookmark menu has a minimum width, with smaller entries and dividers on the query toolbar."
+    }
+  ],
+  "problems": 0
+}

@@ -1,0 +1,31 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22, 24, 26]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - name: Install and exercise the CLI from its tarball
+        run: |
+          archive=$(npm pack --silent --pack-destination "$RUNNER_TEMP")
+          prefix="$RUNNER_TEMP/installed"
+          npm install --global --prefix "$prefix" --offline --no-audit --no-fund "$RUNNER_TEMP/$archive"
+          "$prefix/bin/patchtour" guide > "$RUNNER_TEMP/guide.md"
+          cmp docs/guide.md "$RUNNER_TEMP/guide.md"
+          cmp skills/patchtour/SKILL.md "$prefix/lib/node_modules/patchtour/skills/patchtour/SKILL.md"
+          "$prefix/bin/patchtour" export eval/blind-study/01 -o "$RUNNER_TEMP/review.html"
+          test -s "$RUNNER_TEMP/review.html"

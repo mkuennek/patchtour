@@ -1,0 +1,309 @@
+{
+  "title": "Search files named in a list or pipe",
+  "why": "A previous search can supply the paths for the next search. Names may be separated by lines or zero bytes, and the same command can include paths supplied directly.",
+  "intents": [
+    {
+      "id": "lists",
+      "title": "Pass lists of file names to a search",
+      "before": "A caller had to pass paths as arguments or arrange for another tool to do so.",
+      "after": "A text or zero-delimited list from a file or pipe can be mixed with individual paths.",
+      "changes": [
+        {
+          "id": "options",
+          "title": "Two list formats become command options",
+          "note": "Use --in for LF or CRLF text and --in0 for zero-delimited records. A final unterminated record works in either format.",
+          "refs": [
+            "crates/core/flags/defs.rs#1",
+            "crates/core/flags/defs.rs#2",
+            "crates/core/flags/defs.rs:3437-3539",
+            "crates/core/flags/complete/rg.zsh"
+          ]
+        },
+        {
+          "id": "parse",
+          "title": "Keep input sources in argument order",
+          "note": "The parser retains the order of ordinary arguments and both list options, even when either is repeated.",
+          "refs": [
+            "crates/core/flags/lowargs.rs",
+            "crates/core/flags/parse.rs"
+          ]
+        },
+        {
+          "id": "syntax",
+          "title": "Verify option spellings and interleaving",
+          "note": "The parser tests separate and joined values, repeated options, dash-prefixed file names and standard input.",
+          "refs": [
+            "crates/core/flags/defs.rs:3540-3635"
+          ]
+        },
+        {
+          "id": "paths",
+          "title": "Expand lists while reserving the search expression",
+          "note": "The first positional argument still supplies the pattern unless an explicit pattern source was given. Path expansion runs only for search and file-list modes.",
+          "refs": [
+            "crates/core/flags/hiargs.rs:1-1138"
+          ]
+        },
+        {
+          "id": "read",
+          "title": "Read lists from files or standard input",
+          "note": "A dash selects standard input, including a dash inside a named list. The code detects reuse and rejects zero bytes in text lists.",
+          "refs": [
+            "crates/core/flags/hiargs.rs:1169-1282"
+          ]
+        },
+        {
+          "id": "formats",
+          "title": "Check both formats and final records",
+          "note": "Unix line endings, Windows line endings and lists without final terminators are exercised.",
+          "refs": [
+            "tests/input.rs:1-62",
+            "tests/tests.rs"
+          ]
+        },
+        {
+          "id": "invalid",
+          "title": "Exercise invalid input sources",
+          "note": "Missing lists and missing listed files cause errors. Other cases include empty lists, mixed modes consuming standard input twice, and ordinary repeated dashes.",
+          "refs": [
+            "tests/input.rs:63-211"
+          ]
+        },
+        {
+          "id": "ordering",
+          "title": "Mix names and lists in one search",
+          "note": "A single-threaded integration test requires expansion in place, including the order of entries within each list.",
+          "refs": [
+            "tests/input.rs:212-252"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Mix direct paths and repeated lists",
+          "before": "The new options were rejected.",
+          "after": "Names expand in argument order and in list order. A one-worker search visits them in that order.",
+          "tested": "yes",
+          "test": "input_order and test_in_in0",
+          "seen": "order"
+        },
+        {
+          "when": "A file name contains a line break",
+          "before": "The command could take the name as a literal argument.",
+          "after": "A zero-delimited list carries the complete name as one entry.",
+          "tested": "partly",
+          "test": "in0_terminated covers the delimiter. The probe adds an embedded newline.",
+          "seen": "order"
+        },
+        {
+          "when": "Another command pipes a list of names",
+          "before": "The list options were rejected.",
+          "after": "A dash as the list source reads the names from the pipe.",
+          "tested": "partly",
+          "test": "Parser and conflict tests cover a dash. Probe exercises successful piped input.",
+          "seen": "stream"
+        },
+        {
+          "when": "The same pipe is named twice as searchable input",
+          "before": "In the probe, the match printed once and the search succeeded.",
+          "after": "The search reports that standard input has already been consumed and exits with status 2.",
+          "tested": "yes",
+          "test": "arg_stdin_consumed_by_search",
+          "seen": "stream"
+        },
+        {
+          "when": "The only path source is an empty list",
+          "before": "The option itself was rejected.",
+          "after": "The search requires at least one path and stops with an error.",
+          "tested": "yes",
+          "test": "in_empty",
+          "seen": "empty"
+        },
+        {
+          "when": "A text list contains a zero byte",
+          "before": "The option itself was rejected.",
+          "after": "The command rejects the list and suggests the zero-delimited mode.",
+          "tested": "partly",
+          "test": "in_with_nul_byte checks exit 2. The probe shows the diagnostic.",
+          "seen": "empty"
+        }
+      ],
+      "show": "order",
+      "picture": {
+        "type": "sequence",
+        "caption": "Names from lists are inserted at the position of each list option.",
+        "actors": [
+          "user",
+          "parser",
+          "expand"
+        ],
+        "steps": [
+          {
+            "from": "user",
+            "to": "parser",
+            "text": "Give pattern and path sources",
+            "changes": [
+              "options"
+            ]
+          },
+          {
+            "from": "parser",
+            "to": "expand",
+            "text": "Pass sources in order",
+            "changes": [
+              "parse"
+            ]
+          },
+          {
+            "at": "expand",
+            "text": "Read file or pipe",
+            "changes": [
+              "read"
+            ]
+          },
+          {
+            "at": "expand",
+            "text": "Supply paths to search",
+            "changes": [
+              "paths"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "checks",
+      "title": "Isolate completion checks from local settings",
+      "before": "The completion check invoked ripgrep with its normal configuration.",
+      "after": "The check ignores local configuration. A test helper also permits an unused method on Windows.",
+      "changes": [
+        {
+          "id": "isolate",
+          "title": "Ignore configuration during completion checks",
+          "note": "All four ripgrep invocations that extract flags from help use --no-config.",
+          "refs": [
+            "ci/test-complete"
+          ]
+        },
+        {
+          "id": "warning",
+          "title": "Suppress an unused-code warning",
+          "note": "A test helper permits the method to go unused on Windows.",
+          "refs": [
+            "tests/util.rs"
+          ]
+        }
+      ],
+      "behaviour": [],
+      "housekeeping": true
+    }
+  ],
+  "limits": [
+    "Ordered expansion controls the input sequence. The ordering test uses one worker.",
+    "Windows paths from lists must decode as UTF-8. Unix keeps the path bytes.",
+    "Lists are read into memory before traversal starts."
+  ],
+  "system": {
+    "name": "ripgrep",
+    "description": "Searches files for a pattern or lists paths.",
+    "people": [
+      {
+        "id": "user",
+        "name": "Person running a file search",
+        "description": "Person running a file search"
+      }
+    ],
+    "externals": [],
+    "containers": [
+      {
+        "id": "app",
+        "name": "ripgrep",
+        "technology": "Rust and zsh",
+        "description": "Searches files for a pattern or lists paths.",
+        "components": [
+          {
+            "id": "parser",
+            "name": "Command options",
+            "description": "Parses search arguments and completes option names in zsh.",
+            "status": "changed",
+            "files": [
+              "crates/core/flags/defs.rs",
+              "crates/core/flags/lowargs.rs",
+              "crates/core/flags/parse.rs",
+              "crates/core/flags/complete/rg.zsh"
+            ]
+          },
+          {
+            "id": "expand",
+            "name": "Path selection",
+            "description": "Expands explicit inputs for a search or file listing.",
+            "status": "changed",
+            "files": [
+              "crates/core/flags/hiargs.rs",
+              "tests/input.rs",
+              "tests/tests.rs"
+            ]
+          },
+          {
+            "id": "ci",
+            "name": "Developer checks",
+            "description": "Checks completion and provides test helpers.",
+            "status": "changed",
+            "files": [
+              "ci/test-complete",
+              "tests/util.rs"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "user",
+        "to": "parser",
+        "label": "requests a search",
+        "status": "unchanged"
+      },
+      {
+        "from": "parser",
+        "to": "expand",
+        "label": "passes path sources",
+        "status": "unchanged"
+      }
+    ]
+  },
+  "findings": [],
+  "tour": [
+    {
+      "id": "order",
+      "title": "Combine ordered path lists",
+      "intent": "lists",
+      "run": "order",
+      "say": "The probe mixes a literal path, a Windows-style text list and a zero-delimited list. The latter includes a file name containing a line break.",
+      "changes": [
+        "read"
+      ]
+    },
+    {
+      "id": "stream",
+      "title": "Read once from a pipe",
+      "intent": "lists",
+      "run": "stream",
+      "say": "A pipe supplies a list successfully. Compare the reported status when two positional dashes request its contents twice.",
+      "changes": [
+        "read"
+      ]
+    },
+    {
+      "id": "empty",
+      "title": "Reject unusable lists",
+      "intent": "lists",
+      "run": "empty",
+      "say": "An empty sole list requires at least one path. For a zero byte in a text list, the diagnostic suggests the other format.",
+      "changes": [
+        "paths",
+        "read"
+      ]
+    }
+  ]
+}

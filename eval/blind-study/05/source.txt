@@ -1,0 +1,5 @@
+Project: attrs
+Origin: https://github.com/python-attrs/attrs.git
+Base: f830e60f9c6485aa7037a52f03fdd28428dfbfc4
+Head: 319c53cc178afe980362c1bd59d8109019e344bd
+Complexity rationale: Medium; recursive conversion optimization with exact-type/subclass distinctions, mapping retention, and separate coverage of keys and values.

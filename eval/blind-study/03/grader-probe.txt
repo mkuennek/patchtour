@@ -1,0 +1,5 @@
+Temporary directory: one contains "content", other contains "one". Before and after binaries built from the referenced commits.
+before rg --no-config --files one -> exit 0, stdout 'one'
+before rg --no-config one other -> exit 0, stdout 'one'
+after rg --no-config --files one -> exit 0, stdout 'one'
+after rg --no-config one other -> exit 0, stdout 'one'

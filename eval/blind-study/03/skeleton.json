@@ -1,0 +1,281 @@
+{
+  "version": 1,
+  "repo": "ripgrep",
+  "root": "/tmp/cm-blind-a/ripgrep",
+  "base": "f831189^",
+  "head": "f831189",
+  "branch": "",
+  "baseSha": "5302ffaeb2d8b582603f5c88bf352d4c631cf684",
+  "headSha": "f831189dc54701fe93dd8764de2c28723e744293",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T21:56:07.717Z",
+  "commits": [
+    {
+      "sha": "f831189",
+      "subject": "feat: add --in/--in0 flags for reading file paths (#273)"
+    }
+  ],
+  "files": [
+    {
+      "path": "ci/test-complete",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 4,
+      "hunks": [
+        {
+          "ref": "ci/test-complete#1",
+          "lines": [
+            43,
+            52
+          ],
+          "additions": 4,
+          "deletions": 4,
+          "context": "main() {"
+        }
+      ]
+    },
+    {
+      "path": "crates/core/flags/complete/rg.zsh",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "crates/core/flags/complete/rg.zsh#1",
+          "lines": [
+            176,
+            185
+          ],
+          "additions": 4,
+          "deletions": 0,
+          "context": "_rg() {"
+        }
+      ]
+    },
+    {
+      "path": "crates/core/flags/defs.rs",
+      "status": "modified",
+      "additions": 203,
+      "deletions": 3,
+      "hunks": [
+        {
+          "ref": "crates/core/flags/defs.rs#1",
+          "lines": [
+            25,
+            33
+          ],
+          "additions": 3,
+          "deletions": 3,
+          "context": "use crate::flags::{"
+        },
+        {
+          "ref": "crates/core/flags/defs.rs#2",
+          "lines": [
+            84,
+            91
+          ],
+          "additions": 2,
+          "deletions": 0,
+          "context": "pub(super) const FLAGS: &[&dyn Flag] = &["
+        },
+        {
+          "ref": "crates/core/flags/defs.rs#3",
+          "lines": [
+            3434,
+            3637
+          ],
+          "additions": 198,
+          "deletions": 0,
+          "context": "fn test_ignore_file_case_insensitive() {"
+        }
+      ]
+    },
+    {
+      "path": "crates/core/flags/hiargs.rs",
+      "status": "modified",
+      "additions": 156,
+      "deletions": 19,
+      "hunks": [
+        {
+          "ref": "crates/core/flags/hiargs.rs#1",
+          "lines": [
+            8,
+            14
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "use std::{"
+        },
+        {
+          "ref": "crates/core/flags/hiargs.rs#2",
+          "lines": [
+            16,
+            24
+          ],
+          "additions": 3,
+          "deletions": 2,
+          "context": "use crate::{"
+        },
+        {
+          "ref": "crates/core/flags/hiargs.rs#3",
+          "lines": [
+            1001,
+            1019
+          ],
+          "additions": 13,
+          "deletions": 5,
+          "context": "impl Patterns {"
+        },
+        {
+          "ref": "crates/core/flags/hiargs.rs#4",
+          "lines": [
+            1083,
+            1121
+          ],
+          "additions": 24,
+          "deletions": 11,
+          "context": "struct Paths {"
+        },
+        {
+          "ref": "crates/core/flags/hiargs.rs#5",
+          "lines": [
+            1131,
+            1140
+          ],
+          "additions": 4,
+          "deletions": 0,
+          "context": "impl Paths {"
+        },
+        {
+          "ref": "crates/core/flags/hiargs.rs#6",
+          "lines": [
+            1169,
+            1285
+          ],
+          "additions": 111,
+          "deletions": 0,
+          "context": "impl Paths {"
+        }
+      ]
+    },
+    {
+      "path": "crates/core/flags/lowargs.rs",
+      "status": "modified",
+      "additions": 62,
+      "deletions": 2,
+      "hunks": [
+        {
+          "ref": "crates/core/flags/lowargs.rs#1",
+          "lines": [
+            4,
+            10
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "Provides the definition of low level arguments from CLI flags."
+        },
+        {
+          "ref": "crates/core/flags/lowargs.rs#2",
+          "lines": [
+            34,
+            40
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "pub(crate) struct LowArgs {"
+        },
+        {
+          "ref": "crates/core/flags/lowargs.rs#3",
+          "lines": [
+            640,
+            705
+          ],
+          "additions": 60,
+          "deletions": 0,
+          "context": "pub(crate) enum MmapMode {"
+        }
+      ]
+    },
+    {
+      "path": "crates/core/flags/parse.rs",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 2,
+      "hunks": [
+        {
+          "ref": "crates/core/flags/parse.rs#1",
+          "lines": [
+            10,
+            16
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "use crate::flags::{"
+        },
+        {
+          "ref": "crates/core/flags/parse.rs#2",
+          "lines": [
+            227,
+            236
+          ],
+          "additions": 4,
+          "deletions": 1,
+          "context": "impl Parser {"
+        }
+      ]
+    },
+    {
+      "path": "tests/input.rs",
+      "status": "added",
+      "additions": 252,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "tests/input.rs#1",
+          "lines": [
+            1,
+            252
+          ],
+          "additions": 252,
+          "deletions": 0
+        }
+      ]
+    },
+    {
+      "path": "tests/tests.rs",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "tests/tests.rs#1",
+          "lines": [
+            12,
+            19
+          ],
+          "additions": 2,
+          "deletions": 0,
+          "context": "mod binary;"
+        }
+      ]
+    },
+    {
+      "path": "tests/util.rs",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "tests/util.rs#1",
+          "lines": [
+            273,
+            279
+          ],
+          "additions": 1,
+          "deletions": 0,
+          "context": "impl TestCommand {"
+        }
+      ]
+    }
+  ]
+}

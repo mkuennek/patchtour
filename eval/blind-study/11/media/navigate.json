@@ -1,0 +1,31 @@
+{
+  "kind": "run",
+  "id": "navigate",
+  "command": "/tmp/cm-blind-c/env11/bin/python /tmp/cm-blind-c/bookmarks.py navigate",
+  "cwd": null,
+  "env": {
+    "PLAYWRIGHT_NODEJS_PATH": "/home/admin/.local/share/mise/installs/node/24.22.0/bin/node",
+    "LD_LIBRARY_PATH": "/nix/store/myhwfdgqm39yms5clinafii9i1nmq43h-gcc-16.2.0-lib/lib"
+  },
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T22:01:05.738Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 2375,
+    "output": "saved: [['Insert', \"INSERT INTO books VALUES ('Another')\"], ['Legacy', 'SELECT 1']]\nmenu: ['Insert', 'Legacy']\nopened path: /query/ execute prompt: 0\nrow count: 2",
+    "lines": 4,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 1940,
+    "output": "saved: [['Insert', \"INSERT INTO books VALUES ('Another')\", 'books'], ['Legacy', 'SELECT 1', '']]\nmenu: ['Insert(books)', 'Legacy']\nopened path: /books/query/ execute prompt: 1\nrow count: 1",
+    "lines": 4,
+    "cut": 0
+  }
+}

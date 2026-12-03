@@ -1,0 +1,96 @@
+
+===== summary-desktop =====
+changemap
+Summary
+Architecture
+Review
+Comments
+The older name for invalid arguments stays supported
+
+Developers writing command-line tools can keep using either name for an invalid argument error. The English and Chinese manuals remove the advice to replace the older name.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+The older error name loses its discouraged label
+→
+BEFORE
+The manuals and source comments advised against the older name. Both names worked.
+NOW
+Both names still work, and the library removes the advice to migrate.
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== summary-mobile =====
+changemap
+Summary
+Architecture
+Review
+The older name for invalid arguments stays supported
+
+Developers writing command-line tools can keep using either name for an invalid argument error. The English and Chinese manuals remove the advice to replace the older name.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+The older error name loses its discouraged label
+→
+BEFORE
+The manuals and source comments advised against the older name. Both names worked.
+NOW
+Both names still work, and the library removes the advice to migrate.
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== goal-1 =====
+The older name for invalid arguments stays supported
+Summary
+Architecture
+Review
+Goal 1 of 1
+Contents
+Comments
+The older error name loses its discouraged label
+Before
+The manuals and source comments advised against the older name. Both names worked.
+Now
+Both names still work, and the library removes the advice to migrate.
+
+No problems found in this goal
+
+Compare before & after (3 cases)
+Inspect the code
+3 changes across 6 files
+→
+Looks good
+Comment
+Look up the name in both manuals
+Before
+
+不再推荐使用的功能.md true
+
+Now
+
+不再推荐使用的功能.md false
+
+Show what was printed
+Load both names with CommonJS
+Import both names in a module
+←
+Summary
+Back to the summary
+Finish review…

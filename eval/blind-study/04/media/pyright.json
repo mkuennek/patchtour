@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "pyright",
+  "command": "/run/current-system/sw/bin/node /tmp/cm-blind-b/node_modules/pyright/index.js src/itsdangerous/timed.py",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:56:41.207Z",
+  "before": {
+    "exit": 1,
+    "signal": null,
+    "timedOut": false,
+    "ms": 484,
+    "output": "<tree>/src/itsdangerous/timed.py\n  <tree>/src/itsdangerous/timed.py:57:9 - error: Overload 1 for \"unsign\" overlaps overload 2 and returns an incompatible type (reportOverlappingOverload)\n  <tree>/src/itsdangerous/timed.py:175:5 - error: \"default_signer\" overrides symbol of same name in class \"Serializer\"\n    Variable is mutable so its type is invariant\n      Override type \"type[TimestampSigner]\" is not the same as base type \"type[Signer]\" (reportIncompatibleVariableOverride)\n2 errors, 0 warnings, 0 informations ",
+    "lines": 6,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 477,
+    "output": "0 errors, 0 warnings, 0 informations ",
+    "lines": 1,
+    "cut": 0
+  }
+}

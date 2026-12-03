@@ -1,0 +1,145 @@
+{
+  "title": "Two type-checker complaints are silenced in timed signing",
+  "why": "The type checker flagged two declarations used to read timestamped messages. Each declaration now tells Pyright to skip its complaint on that line.",
+  "system": {
+    "name": "ItsDangerous",
+    "description": "Signs and reads data carrying a timestamp.",
+    "people": [
+      {
+        "id": "user",
+        "name": "Library maintainer",
+        "description": "Uses ItsDangerous"
+      }
+    ],
+    "externals": [],
+    "containers": [
+      {
+        "id": "library",
+        "name": "ItsDangerous",
+        "description": "Signs and reads data carrying a timestamp.",
+        "technology": "Python",
+        "components": [
+          {
+            "id": "time",
+            "name": "Timed signing",
+            "description": "Reads signed data and its optional signing time.",
+            "status": "changed",
+            "files": [
+              "src/itsdangerous/timed.py"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "user",
+        "to": "time",
+        "label": "checks",
+        "status": "unchanged"
+      }
+    ]
+  },
+  "intents": [
+    {
+      "id": "checks",
+      "title": "Let the timed signing module pass its type check",
+      "before": "The project’s pinned checker reported two errors in this file.",
+      "after": "With the same checker the file passes. The declarations and implementation stay the same.",
+      "changes": [
+        {
+          "id": "overload",
+          "title": "Reading a message with an optional timestamp",
+          "note": "Pyright skips the complaint about overlapping unsign signatures.",
+          "refs": [
+            "src/itsdangerous/timed.py:57"
+          ]
+        },
+        {
+          "id": "signer",
+          "title": "Default signer for timed data",
+          "note": "Pyright ignores the narrower class of signer declared by the timed serializer.",
+          "refs": [
+            "src/itsdangerous/timed.py:175"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Pyright 1.1.401 checks the timed signing file",
+          "before": "Two errors, covering the overlapping return declarations and the default signer override.",
+          "after": "Zero errors.",
+          "tested": "yes",
+          "test": "Project type-check configuration and paired run with its locked Pyright version.",
+          "seen": "check-output"
+        },
+        {
+          "when": "An application reads its own signed value",
+          "before": "Gets bytes by default or bytes and a date when requested. The timed serializer selects TimestampSigner.",
+          "after": "Same return shapes and default signer.",
+          "tested": "partly",
+          "test": "Paired runtime sample. It exercises these outputs, without checking all possible inputs.",
+          "seen": "sample"
+        }
+      ],
+      "show": "check-output",
+      "picture": {
+        "type": "flow",
+        "caption": "Two declarations carry local exceptions",
+        "steps": [
+          {
+            "label": "Inspect the read method",
+            "changes": [
+              "overload"
+            ],
+            "note": "Pyright skips the complaint about overlapping unsign signatures.",
+            "change": "changed"
+          },
+          {
+            "label": "Inspect the default signer",
+            "changes": [
+              "signer"
+            ],
+            "note": "Pyright ignores the narrower class of signer declared by the timed serializer.",
+            "change": "changed"
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [],
+  "limits": [
+    "Each ignore covers the whole line and names no diagnostic code. Only this module was passed to the checker in the comparison."
+  ],
+  "tour": [
+    {
+      "id": "check-output",
+      "title": "Check the two declarations",
+      "say": "Pyright 1.1.401 inspected the same module twice. It listed two errors before and none after.",
+      "intent": "checks",
+      "run": "pyright",
+      "changes": [
+        "overload",
+        "signer"
+      ]
+    },
+    {
+      "id": "sample",
+      "title": "Read the same kind of timed message",
+      "say": "The script signs and reads a value locally. Both versions print the same return types and default signer.",
+      "intent": "checks",
+      "run": "runtime",
+      "changes": [
+        "overload",
+        "signer"
+      ]
+    },
+    {
+      "id": "where",
+      "title": "Where the exceptions apply",
+      "say": "The exceptions are attached to a method declaration and a class setting.",
+      "picture": "checks",
+      "intent": "checks"
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+
+===== summary-desktop =====
+changemap
+Summary
+Architecture
+Review
+Comments
+Keep a deprecated command’s help in the author’s words
+
+An application can supply its own help text. Marking a command as obsolete used to give Click a second opportunity to translate that text.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+Keep the author’s wording in both help views
+→
+BEFORE
+Marking a command as deprecated also sent its description through Click’s translator.
+NOW
+Click keeps the supplied description, translates the warning label and appends any given reason.
+
+Inspect code →
+
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== summary-mobile =====
+changemap
+Summary
+Architecture
+Review
+Keep a deprecated command’s help in the author’s words
+
+An application can supply its own help text. Marking a command as obsolete used to give Click a second opportunity to translate that text.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+Keep the author’s wording in both help views
+→
+BEFORE
+Marking a command as deprecated also sent its description through Click’s translator.
+NOW
+Click keeps the supplied description, translates the warning label and appends any given reason.
+
+Inspect code →
+
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== goal-1 =====
+Keep a deprecated command’s help in the author’s words
+Summary
+Architecture
+Review
+Goal 1 of 1
+Contents
+Comments
+Keep the author’s wording in both help views
+Before
+Marking a command as deprecated also sent its description through Click’s translator.
+Now
+Click keeps the supplied description, translates the warning label and appends any given reason.
+IN PRACTICE
+Open help for a deprecated command
+The supplied description appears beside the translated warning.
+List deprecated commands in the parent’s help
+The short description keeps its original wording.
+
+No problems found in this goal
+
+Compare before & after (2 cases)
+Inspect the code
+3 changes across 3 files
+→
+Looks good
+Comment
+Open both help views with a stand-in translator
+Before
+
+  sub  application translation (OLD: use new)
+
+  application translation (OLD: use new)
+
+Now
+
+  sub  sub help (OLD: use new)
+
+  sub help (OLD: use new)
+
+Show what was printed
+←
+Summary
+Back to the summary
+Finish review…

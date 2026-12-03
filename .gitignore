@@ -1,0 +1,6 @@
+node_modules/
+.patchtour/
+# Keep private reviews created before the rename out of Git.
+.changemap/
+work/
+/patchtour-*.tgz

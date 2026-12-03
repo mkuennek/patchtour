@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "repo": "attrs",
+  "root": "/tmp/cm-blind-b/attrs",
+  "base": "319c53cc17^",
+  "head": "319c53cc17",
+  "branch": "",
+  "baseSha": "f830e60f9c6485aa7037a52f03fdd28428dfbfc4",
+  "headSha": "319c53cc178afe980362c1bd59d8109019e344bd",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T21:57:47.337Z",
+  "commits": [
+    {
+      "sha": "319c53c",
+      "subject": "Improve astuple performance for atomic dictionary keys and values (#1646)"
+    }
+  ],
+  "files": [
+    {
+      "path": "changelog.d/1646.change.md",
+      "status": "added",
+      "additions": 1,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "changelog.d/1646.change.md#1",
+          "lines": [
+            1,
+            1
+          ],
+          "additions": 1,
+          "deletions": 0
+        }
+      ]
+    },
+    {
+      "path": "src/attr/_funcs.py",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 2,
+      "hunks": [
+        {
+          "ref": "src/attr/_funcs.py#1",
+          "lines": [
+            325,
+            332
+          ],
+          "additions": 2,
+          "deletions": 1,
+          "context": "def astuple("
+        },
+        {
+          "ref": "src/attr/_funcs.py#2",
+          "lines": [
+            335,
+            342
+          ],
+          "additions": 2,
+          "deletions": 1,
+          "context": "def astuple("
+        }
+      ]
+    },
+    {
+      "path": "tests/test_funcs.py",
+      "status": "modified",
+      "additions": 30,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "tests/test_funcs.py#1",
+          "lines": [
+            409,
+            444
+          ],
+          "additions": 30,
+          "deletions": 0,
+          "context": "class TestAsTuple:"
+        }
+      ]
+    }
+  ]
+}

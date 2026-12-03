@@ -1,0 +1,13 @@
+{
+  "title": "Search files named in a list or pipe",
+  "lead": "A previous search can supply the paths for the next search. Names may be separated by lines or zero bytes, and the same command can include paths supplied directly.",
+  "goals": [
+    {
+      "title": "Pass lists of file names to a search",
+      "before": "A caller had to pass paths as arguments or arrange for another tool to do so.",
+      "after": "A text or zero-delimited list from a file or pipe can be mixed with individual paths."
+    }
+  ],
+  "problems": 0,
+  "routine": "Isolate completion checks from local settings"
+}

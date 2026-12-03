@@ -1,0 +1,9 @@
+# Verständlichkeit im gerenderten Patchtour-Review
+
+Für elf bereits eingefrorene Changes erhält jeweils eine neue Instanz von Gemini 4 Neon nur ihren eigenen Satz gerenderter Ansichten sowie den sichtbaren Oberflächentext. Die frühere Sachprüfung, der Diff und die übrigen Fälle sind für den Leser ausgeschlossen. Die Startseite und die Detailansichten werden getrennt beurteilt. Die Berichte sind auf Deutsch, die Karten und ihre Bedienelemente auf Englisch.
+
+Vier ordinale Einzelnoten von 1 bis 5 beurteilen Sprache, Orientierung, visuelle Darstellung und Entscheidungsnutzen. Die Wortanker stehen im [gemeinsamen Leseauftrag](leseauftrag.md). Für die Frage „Sind Beschreibung und Darstellung beide leicht verständlich?“ müssen Sprache und Darstellung je mindestens 4 erreichen. Eine hohe Note in einem Bereich gleicht einen niedrigen Wert im anderen nicht aus. Orientierung und Entscheidungsnutzen werden zusätzlich ausgewiesen. Fehlende visuelle Beobachtungen zählen als nicht bewertet.
+
+Die Stichprobe ist dieselbe wie bei der [Sachprüfung](../README.md). Je Fall bewertet ein Modell in einem frischen Kontext. Das misst eine heuristische Einschätzung für eine projektfremde, technisch interessierte Person mit Englischkenntnissen. Menschliche Aufgabenerfolge, Lesezeit und tatsächliche Interaktionsfehler erfordern eine andere Untersuchung.
+
+Die Belege liegen unter [ansichten](ansichten). Aus allen elf Original-Sitzungen mit byteidentischer Map und vollständigem Quelltext wurden statische HTML-Reviews exportiert. Chromium erfasste den hellen Plain-Modus mit zunächst geschlossenen Detailansichten. Das ergab 22 Startseitenaufnahmen (1280 × 900 und 390 × 844), 17 Zielseiten und drei Problemseiten auf dem Desktop. Jede Aufnahme zeigt einen Viewport. Der zugehörige Text umfasst auch per Scrollen erreichbare Passagen der jeweiligen Seite. Die Leser bekamen weder die exportierte HTML-Datei noch ihre Quelldaten.

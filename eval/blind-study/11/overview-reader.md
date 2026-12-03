@@ -1,0 +1,5 @@
+Wer im Browser mit SQLite arbeitet, konnte eine Abfrage als Lesezeichen speichern. Beim Anklicken wurde sie auf der gerade geöffneten Abfrageseite abgeschickt. Jetzt merkt sich das Lesezeichen, wo die Abfrage gespeichert wurde, und öffnet die zugehörige Tabellenseite oder die allgemeine Abfrageseite. Bei einer schreibenden Abfrage kann man das SQL dort prüfen. Erst ein Klick auf „Execute“ ändert die Daten. Ob lesende Abfragen beim Öffnen sofort laufen, geht aus der Übersicht nicht hervor.
+
+Bisher führte der Browser für jede Datenbank eine eigene Lesezeichenliste ohne Dateiimport oder -export. Jetzt kann man Lesezeichen über das Menü als Datei exportieren und in einem anderen Browser oder für eine andere Datenbank importieren. Die importierten Abfragen landen in der Browserliste der aktuell geöffneten Datenbank. Wie der Import mit bereits vorhandenen Lesezeichen umgeht, bleibt offen.
+
+Damit die längeren Menüs in die Abfrageleiste passen, gilt die Mindestbreite jetzt für das gesamte Lesezeichenmenü. Zuvor legte jede Lesezeichenzeile ihre Mindestbreite selbst fest. Die Menüs der Abfrageleiste erhalten kleinere Einträge und Trennlinien.

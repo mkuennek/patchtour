@@ -1,0 +1,5 @@
+Project: https://github.com/sindresorhus/p-queue
+Base: e79f970f5ceb42c19f6794c9c39b220570a3310f
+Head: d65d567300a696a9e2d0cf641263aa88196499b2
+Complexity: complex, 4 distinct behavior changes across the API, scheduler, task monitoring and tests
+8 files, +141 / -4

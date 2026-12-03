@@ -1,0 +1,120 @@
+
+===== summary-desktop =====
+changemap
+Summary
+Architecture
+Review
+Comments
+Skip class checks on simple dictionary entries
+
+When a record contained a dictionary, the converter asked whether even an ordinary number or string was an attrs record. It now skips that question for known exact types on both sides of each entry.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+Copy simple keys and values directly
+→
+BEFORE
+Every key and every value went through a record-class check during recursive dictionary conversion.
+NOW
+Exact types on the built-in list pass through. Subclasses and other types still get checked.
+
+Inspect code →
+
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== summary-mobile =====
+changemap
+Summary
+Architecture
+Review
+Skip class checks on simple dictionary entries
+
+When a record contained a dictionary, the converter asked whether even an ordinary number or string was an attrs record. It now skips that question for known exact types on both sides of each entry.
+
+Start the review →
+
+1 goal
+
+What this change does
+goal
+1
+Copy simple keys and values directly
+→
+BEFORE
+Every key and every value went through a record-class check during recursive dictionary conversion.
+NOW
+Exact types on the built-in list pass through. Subclasses and other types still get checked.
+
+Inspect code →
+
+What it does not do (1)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== goal-1 =====
+Skip class checks on simple dictionary entries
+Summary
+Architecture
+Review
+Goal 1 of 1
+Contents
+Comments
+Copy simple keys and values directly
+Before
+Every key and every value went through a record-class check during recursive dictionary conversion.
+Now
+Exact types on the built-in list pass through. Subclasses and other types still get checked.
+Processing one dictionary entry
+CHANGED
+Inspect its key
+Skip the class check for exact types in the existing list.
+CHANGED
+Inspect its value
+Skip the class check under the same exact-type rule.
+CHANGED
+Keep or convert the item
+Nested attrs records still become tuples.
+IN PRACTICE
+Two integer keys map to two strings
+It makes zero checks on these four entries and one on the dictionary.
+An ordered dictionary contains an integer subclass and a nested record
+The same transformations apply. The collection setting still selects an ordered or plain dictionary.
+
+No problems found in this goal
+
+Compare before & after (2 cases)
+Inspect the code
+4 changes across 3 files
+→
+Looks good
+Comment
+Count the class checks and inspect the results
+Before
+
+class checks {'dict': 1, 'int': 2, 'str': 2}
+
+class checks {'OrderedDict': 1, 'str': 2, 'Count': 1, 'Box': 1}
+
+Now
+
+class checks {'dict': 1}
+
+class checks {'OrderedDict': 1, 'Count': 1, 'Box': 1}
+
+Show what was printed
+Look inside an ordered dictionary
+←
+Summary
+Back to the summary
+Finish review…

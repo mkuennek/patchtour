@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "duplicate",
+  "command": "/home/admin/.local/share/mise/installs/node/24.22.0/bin/node --input-type=module -e 'import {registerHooks} from '\\''node:module'\\'';\nregisterHooks({resolve(specifier,context,next) {return next(specifier.startsWith('\\''./'\\'') && specifier.endsWith('\\''.js'\\'') ? specifier.slice(0,-3)+'\\''.ts'\\'' : specifier,context)}});\nconst {default:PQueue} = await import('\\''./source/index.ts'\\'');\nconst q = new PQueue({concurrency:1,autoStart:false});\nfor(const [name,priority] of [['\\''first submitted'\\'',1],['\\''second submitted'\\'',2]]) q.add(()=>console.log(name,q.runningTasks[0].priority),{id:'\\''same'\\'',priority}); q.setPriority('\\''same'\\'',3); q.start(); await q.onIdle();'",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:56:27.264Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 46,
+    "output": "second submitted 2\nfirst submitted 1",
+    "lines": 2,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 43,
+    "output": "second submitted 2\nfirst submitted 3",
+    "lines": 2,
+    "cut": 0
+  }
+}

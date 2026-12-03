@@ -1,0 +1,355 @@
+{
+  "title": "Saved queries remember their table and travel as a file",
+  "why": "People using SQLite through a browser can return to the table where they saved a query and move bookmarks between browser lists. Opening a saved write now gives them a chance to inspect it before it changes the database.",
+  "intents": [
+    {
+      "id": "open",
+      "title": "Reopen a saved query on its original page",
+      "before": "Selecting a bookmark submitted its instructions on the current query page.",
+      "after": "The bookmark opens the saved table or the general page. Changes to data wait for Execute.",
+      "changes": [
+        {
+          "id": "data",
+          "title": "Save the table with the query",
+          "note": "New entries remember a table name or an empty string. Older name-and-query pairs are read as general-page bookmarks.",
+          "refs": [
+            "sqlite_web/static/js/app.js:211-220",
+            "sqlite_web/static/js/app.js:230-238",
+            "sqlite_web/static/js/app.js:270-299",
+            "sqlite_web/static/js/app.js:311-323"
+          ]
+        },
+        {
+          "id": "target",
+          "title": "Navigate to a saved table or the general query page",
+          "note": "The menu displays the table beside the bookmark name. The click opens a URL containing the query rather than submitting the current form.",
+          "refs": [
+            "sqlite_web/static/js/app.js:376-399",
+            "sqlite_web/templates/query_scripts.html",
+            "tests.py:876"
+          ]
+        },
+        {
+          "id": "fallback",
+          "title": "Keep query text when the table is gone",
+          "note": "The table route redirects to the general editor with the SQL when it is present. A missing table with no SQL still returns 404.",
+          "refs": [
+            "sqlite_web/sqlite_web.py",
+            "tests.py#2"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Open a saved instruction that adds a row, from a different query page",
+          "before": "It ran immediately on the page already open.",
+          "after": "The original table page opens with the instruction filled in. The row is added only after Execute.",
+          "tested": "partly",
+          "test": "Tests verify the table URL pattern in both pages, not the bookmark click. Normal reads can still run when opened.",
+          "seen": "navigate"
+        },
+        {
+          "when": "Open a query link after its table has disappeared",
+          "before": "The table page returned 404 even with saved query text.",
+          "after": "The app redirects to the general editor with the same query. An empty query still gets 404.",
+          "tested": "yes",
+          "test": "Two missing-table route tests exercise these branches.",
+          "seen": "fallback"
+        }
+      ],
+      "show": "navigate",
+      "picture": {
+        "type": "flow",
+        "caption": "Opening a saved write from the general query page",
+        "before": [
+          {
+            "id": "open",
+            "label": "Choose a saved query"
+          },
+          {
+            "id": "run",
+            "label": "Run it on this page"
+          }
+        ],
+        "now": [
+          {
+            "id": "open",
+            "label": "Choose a saved query"
+          },
+          {
+            "id": "page",
+            "label": "Open the saved page",
+            "changes": [
+              "target"
+            ]
+          },
+          {
+            "id": "run",
+            "label": "Run when Execute is pressed",
+            "note": "A write waits for a separate action.",
+            "changes": [
+              "target"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "transfer",
+      "title": "Take bookmarks to another browser or database",
+      "before": "The browser kept a separate list per database, with no bookmark-file controls.",
+      "after": "The menu exports a file and imports saved queries into the current database’s browser list.",
+      "changes": [
+        {
+          "id": "menu",
+          "title": "Offer import and export even when the list is empty",
+          "note": "The menu exposes a file picker and a download. The shared form renders on table and general query pages.",
+          "refs": [
+            "sqlite_web/templates/query_form.html",
+            "sqlite_web/static/js/app.js:228",
+            "sqlite_web/static/js/app.js:261-269",
+            "sqlite_web/static/js/app.js:373",
+            "sqlite_web/static/js/app.js:407-424",
+            "tests.py:875"
+          ]
+        },
+        {
+          "id": "file",
+          "title": "Validate every entry before merging the list",
+          "note": "The download contains name, SQL and table. Import accepts two or three strings with a nonempty name, overwrites existing names and puts file entries first in file order.",
+          "refs": [
+            "sqlite_web/static/js/app.js:324-365"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Import a valid file containing an existing name and an older two-field entry",
+          "before": "There was no import action.",
+          "after": "Imported entries come first in file order. A matching name gets the imported SQL. An omitted table means the general query page.",
+          "tested": "no",
+          "test": "The added test checks for the picker in HTML. File reading and merging are exercised by the recorded browser run.",
+          "seen": "transfer"
+        },
+        {
+          "when": "Import a file with one bad entry after a valid one",
+          "before": "There was no import action.",
+          "after": "A message appears. The original list is retained, including the original order.",
+          "tested": "no",
+          "test": "The browser capture compares the stored list before and after the rejected file.",
+          "seen": "transfer"
+        },
+        {
+          "when": "Export bookmarks after merging",
+          "before": "There was no bookmark download.",
+          "after": "The download is bookmarks.json with ordered triples of name, SQL and table.",
+          "tested": "no",
+          "test": "The browser capture opens the downloaded file.",
+          "seen": "transfer"
+        }
+      ],
+      "show": "transfer"
+    },
+    {
+      "id": "menus",
+      "title": "Fit the longer menus on the query toolbar",
+      "before": "Bookmark rows set their own minimum width. Query menus used the regular text and spacing.",
+      "after": "The bookmark menu has a minimum width, with smaller entries and dividers on the query toolbar.",
+      "changes": [
+        {
+          "id": "style",
+          "title": "Keep the bookmark and help menus compact",
+          "note": "The bookmark container gets a 250-pixel minimum width. Query-form menus use smaller type and spacing. Button-group menus regain their top border.",
+          "refs": [
+            "sqlite_web/static/css/sqlbrowse.css",
+            "sqlite_web/static/js/app.js:380-384"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Open the Bookmarks menu",
+          "before": "Bookmark rows carried the width setting individually.",
+          "after": "The dropdown carries the minimum width and shows compact entries with a divider above the transfer controls.",
+          "tested": "no",
+          "test": "CSS and rendered desktop and phone examples. No layout assertions in the project tests.",
+          "seen": "menu-capture"
+        }
+      ],
+      "show": "menu-capture"
+    }
+  ],
+  "limits": [
+    "Moving bookmarks only transfers their names, queries and table names. It does not copy tables or their data.",
+    "Lists are per browser and database. A different database can have different table or column names.",
+    "The captures cover Chromium. Other browsers and operating-system file dialogs were not checked."
+  ],
+  "tour": [
+    {
+      "id": "navigate",
+      "title": "Open a saved row insertion from the general page",
+      "say": "A real browser opens a saved insert on a disposable database. Read the resulting page address and the row count before pressing Execute.",
+      "intent": "open",
+      "run": "navigate",
+      "refs": [
+        "sqlite_web/static/js/app.js:395-399"
+      ]
+    },
+    {
+      "id": "fallback",
+      "title": "Open a link for a missing table",
+      "say": "Two requests check a missing table, once with query text and once without. The Flask client follows the redirect and reads the final page.",
+      "intent": "open",
+      "run": "fallback",
+      "refs": [
+        "sqlite_web/sqlite_web.py"
+      ]
+    },
+    {
+      "id": "transfer",
+      "title": "Import, reject a second file, and export the list",
+      "say": "The browser starts with one older bookmark, imports two entries, tries a bad file, and reads the downloaded list.",
+      "intent": "transfer",
+      "run": "transfer",
+      "refs": [
+        "sqlite_web/static/js/app.js:324-365"
+      ]
+    },
+    {
+      "id": "menu-capture",
+      "shots": "menu",
+      "title": "Open Bookmarks at desktop and phone widths",
+      "say": "The menu is open on a table query with one older bookmark. See the added file-transfer actions below it.",
+      "intent": "menus",
+      "changes": [
+        "style"
+      ]
+    }
+  ],
+  "findings": [],
+  "system": {
+    "name": "sqlite-web",
+    "description": "Browse and edit SQLite databases in a browser.",
+    "people": [
+      {
+        "id": "user",
+        "name": "Database user",
+        "description": "Saves and runs queries against a selected database."
+      }
+    ],
+    "externals": [
+      {
+        "id": "database",
+        "name": "SQLite database",
+        "description": "Stores the tables being queried."
+      },
+      {
+        "id": "local",
+        "name": "Browser storage",
+        "description": "Keeps bookmarks separately for each database."
+      }
+    ],
+    "containers": [
+      {
+        "id": "browser",
+        "name": "Browser interface",
+        "technology": "JavaScript and CSS",
+        "description": "Presents and stores saved queries.",
+        "components": [
+          {
+            "id": "browser-js",
+            "name": "Bookmarks menu",
+            "description": "Saves, opens and transfers bookmarks in the browser.",
+            "status": "changed",
+            "files": [
+              "sqlite_web/static/js/app.js"
+            ]
+          },
+          {
+            "id": "style",
+            "name": "Query toolbar appearance",
+            "description": "Styles query menus and dropdown borders.",
+            "status": "changed",
+            "files": [
+              "sqlite_web/static/css/sqlbrowse.css"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "webapp",
+        "name": "Database browser server",
+        "technology": "Python and Flask",
+        "description": "Serves the pages and runs the queries.",
+        "components": [
+          {
+            "id": "routes",
+            "name": "Query routes",
+            "description": "Select the database and execute eligible queries.",
+            "status": "changed",
+            "files": [
+              "sqlite_web/sqlite_web.py"
+            ]
+          },
+          {
+            "id": "pages",
+            "name": "Query page templates",
+            "description": "Provide the toolbar, file input and query destinations.",
+            "status": "changed",
+            "files": [
+              "sqlite_web/templates/query_form.html",
+              "sqlite_web/templates/query_scripts.html"
+            ]
+          },
+          {
+            "id": "checks",
+            "name": "Application tests",
+            "description": "Check the two query pages and missing-table routes.",
+            "status": "changed",
+            "files": [
+              "tests.py"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "status": "unchanged",
+        "from": "user",
+        "to": "browser-js",
+        "label": "opens queries with"
+      },
+      {
+        "status": "unchanged",
+        "from": "browser-js",
+        "to": "local",
+        "label": "stores bookmarks in"
+      },
+      {
+        "status": "added",
+        "from": "browser-js",
+        "to": "routes",
+        "label": "navigates to saved page"
+      },
+      {
+        "status": "unchanged",
+        "from": "routes",
+        "to": "database",
+        "label": "reads and writes"
+      },
+      {
+        "status": "added",
+        "from": "pages",
+        "to": "browser-js",
+        "label": "provides query URLs to"
+      },
+      {
+        "status": "unchanged",
+        "from": "checks",
+        "to": "routes",
+        "label": "exercises"
+      }
+    ]
+  }
+}

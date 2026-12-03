@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "repo": "range-parser",
+  "root": "/tmp/cm-blind-c/range-parser",
+  "base": "f4bf173^",
+  "head": "f4bf173",
+  "branch": "",
+  "baseSha": "b49e00f6d3c51f3a417fe8da5ed63c0af7621450",
+  "headSha": "f4bf1736f28a3e574430408c18779cf7fbaf3770",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T21:57:00.434Z",
+  "commits": [
+    {
+      "sha": "f4bf173",
+      "subject": "Clamp a suffix whose length exceeds the representation (#66)"
+    }
+  ],
+  "files": [
+    {
+      "path": "index.js",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "hunks": [
+        {
+          "ref": "index.js#1",
+          "lines": [
+            57,
+            63
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "function rangeParser (size, str, options) {"
+        },
+        {
+          "ref": "index.js#2",
+          "lines": [
+            74,
+            80
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "function rangeParser (size, str, options) {"
+        }
+      ]
+    },
+    {
+      "path": "test/range-parser.js",
+      "status": "modified",
+      "additions": 12,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "test/range-parser.js#1",
+          "lines": [
+            109,
+            126
+          ],
+          "additions": 12,
+          "deletions": 0,
+          "context": "describe('parseRange(len, str)', function () {"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+Project: BurntSushi/ripgrep
+Origin: https://github.com/BurntSushi/ripgrep
+Base: 5302ffaeb2d8b582603f5c88bf352d4c631cf684
+Head: f831189dc54701fe93dd8764de2c28723e744293
+Complexity: complex
+Diff: https://github.com/BurntSushi/ripgrep/compare/5302ffaeb2d8b582603f5c88bf352d4c631cf684...f831189dc54701fe93dd8764de2c28723e744293

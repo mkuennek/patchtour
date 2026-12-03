@@ -1,0 +1,884 @@
+{
+  "title": "Use-by dates, a shopping list and editing items",
+  "why": "Nothing in the pantry list warned about food going off or running low. Items now take an optional use-by date and minimum: the soonest dates come first with badges, a second tab lists what has run low, and items can be edited.",
+  "intents": [
+    {
+      "id": "expiry",
+      "title": "Each item shows its use-by date, soonest first",
+      "before": "No dates; the list was sorted by name",
+      "after": "Sorted by date with Use soon and Expired badges; items without a date also show Expired, at the top",
+      "behaviour": [
+        {
+          "when": "An item's use-by date is within 3 days, or has passed",
+          "before": "No dates were stored",
+          "after": "Use soon badge from today to 3 days ahead; Expired badge once the date has passed",
+          "tested": "yes",
+          "test": "`past dates are expired, the next three days are use soon`",
+          "seen": "pantry"
+        },
+        {
+          "when": "An item has no use-by date",
+          "before": "No dates were stored",
+          "after": "No date, no badge; listed after all dated items, by name",
+          "tested": "no",
+          "test": "The tests leave the field out; no test uses null, the value the server stores",
+          "seen": "pantry",
+          "finding": "undated-expired",
+          "contradicted": true
+        },
+        {
+          "when": "An undated item from an existing data file is edited",
+          "before": "Items could not be edited",
+          "after": "Shown correctly until saved once; then Expired badge and moved to the top",
+          "tested": "no",
+          "seen": "olddata-edit",
+          "finding": "undated-expired"
+        },
+        {
+          "when": "The pantry list is shown",
+          "before": "Sorted by name",
+          "after": "Sorted by use-by date, soonest first; same date by name",
+          "tested": "yes",
+          "test": "`the list is sorted soonest first, undated items last`",
+          "seen": "pantry"
+        },
+        {
+          "when": "The pantry is opened on a phone (390 wide)",
+          "before": "Item, quantity, place and Delete all fit on screen",
+          "after": "Only Item and Use by fit; quantity, place, Edit and Delete need sideways scrolling",
+          "tested": "no",
+          "seen": "pantry",
+          "finding": "phone-columns"
+        }
+      ],
+      "changes": [
+        {
+          "id": "rules",
+          "title": "Days left, badge and sort order",
+          "note": "Undated items are detected with `expires === undefined`, but the server stores `null` for an empty date.\n\n`dayNumber(null)` is `0` (1 January 1970), so on line 24 such an item counts as long expired and on line 34 it sorts before every dated item. `daysUntil` parses both dates the same way (UTC midnight), so the calendar-day count itself is consistent; `today` comes from the browser's local date.",
+          "refs": [
+            "public/js/expiry.js"
+          ]
+        },
+        {
+          "id": "cell",
+          "title": "The Use by cell of a row",
+          "note": "The date text checks `item.expires` for truthiness, the badge checks it for `undefined`: a `null` date prints *No date* and still gets a badge.\n\n`formatDay` builds a local date, so the shown day never shifts by time zone.",
+          "refs": [
+            "public/js/render.js:4-5",
+            "public/js/render.js:29-45",
+            "public/js/render.js:49",
+            "public/index.html:32"
+          ]
+        },
+        {
+          "id": "sort",
+          "title": "The list is sorted by expiry instead of by name",
+          "note": "`today` is computed once per render and passed to every row; the list is not re-rendered at midnight.",
+          "refs": [
+            "public/js/app.js:2-3",
+            "public/js/app.js:39-41"
+          ]
+        },
+        {
+          "id": "server",
+          "title": "The server checks and stores the date",
+          "note": "An empty or missing date becomes `null`; anything else must be a real `YYYY-MM-DD` day or the item is refused.\n\nLine 55 also returns `min` (see the shopping list intent).",
+          "refs": [
+            "lib/items.js:8",
+            "lib/items.js:14-22",
+            "lib/items.js:38-44",
+            "lib/items.js:55"
+          ],
+          "also": [
+            "shopping"
+          ]
+        },
+        {
+          "id": "styles",
+          "title": "Badge colours and the Use by cell",
+          "note": "The Use by cell has a minimum width of 12rem and does not wrap, which widens the table on a phone.",
+          "refs": [
+            "public/styles.css:13-16",
+            "public/styles.css:230-257"
+          ]
+        },
+        {
+          "id": "seed",
+          "title": "Sample items get dates and minimums",
+          "note": "Sea salt and Olive oil have `\"expires\": null`, so a fresh install shows the undated case at once.\n\nThe dates are fixed: Whole milk, Butter and Natural yoghurt are near or past their date only around 18 November 2026. Every item also gets a `min` for the shopping list.",
+          "refs": [
+            "data/seed.json"
+          ],
+          "also": [
+            "shopping"
+          ]
+        },
+        {
+          "id": "tests",
+          "title": "Expiry and validation tests",
+          "note": "Every undated test item leaves `expires` out entirely; none has `expires: null`, the value the server actually stores.",
+          "refs": [
+            "test/expiry.test.js",
+            "test/items.test.js:10-12",
+            "test/items.test.js:30-41"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shopping",
+      "title": "A second tab lists what has run low, ready to copy",
+      "before": "No minimums; nothing showed what to buy",
+      "after": "Items below the minimum you set, by place, copyable as text; items exactly at it are left out",
+      "behaviour": [
+        {
+          "when": "An item's quantity is below the minimum set for it",
+          "before": "No minimum could be set",
+          "after": "On the Shopping list tab, grouped by place: 'Free-range eggs (4 pcs left, keep 6 pcs)'; no minimum, never listed",
+          "tested": "yes",
+          "test": "`items below their minimum are on the list`, `items without a minimum are never on the list`",
+          "seen": "shopping"
+        },
+        {
+          "when": "An item's quantity equals its minimum",
+          "before": "No minimum could be set",
+          "after": "Not on the list, although the tab and the README say 'at or below'",
+          "tested": "no",
+          "test": "No test has quantity equal to the minimum",
+          "seen": "shopping",
+          "finding": "shopping-at-min"
+        },
+        {
+          "when": "Nothing has run low",
+          "before": "No such tab",
+          "after": "'Nothing has run low…' message; Copy as text is disabled",
+          "tested": "no",
+          "seen": "shopping-empty"
+        },
+        {
+          "when": "Copy as text is pressed on the computer running Larder",
+          "before": "No such button",
+          "after": "The list goes to the clipboard as a dated heading and one line per item; 'Copied 2 items.'",
+          "tested": "partly",
+          "test": "The text is tested; the button and the clipboard are not",
+          "seen": "copy-click"
+        },
+        {
+          "when": "Copy as text is pressed on a phone reaching Larder over the network",
+          "before": "No such button",
+          "after": "Nothing is copied and no message appears",
+          "tested": "no",
+          "seen": "copy-lan",
+          "finding": "copy-unhandled"
+        }
+      ],
+      "changes": [
+        {
+          "id": "rules",
+          "title": "Which items are on the list, and its text",
+          "note": "Line 7 lists an item only when `quantity < min`, strictly below; the comment above, the tab's hint and the README all say *at or below*.\n\nThe text form is one heading with the date and one `- ` line per item; an empty list gives a single line.",
+          "refs": [
+            "public/js/shopping.js"
+          ]
+        },
+        {
+          "id": "view",
+          "title": "The Shopping list tab and its Copy button",
+          "note": "The copy handler has no `try`/`catch`: if the clipboard refuses, no message appears and the promise rejects unhandled.\n\nThe view re-renders on every change to the pantry, and clears the *Copied* message each time.",
+          "refs": [
+            "public/js/shopping-view.js",
+            "public/js/app.js:5",
+            "public/js/app.js:15-21",
+            "public/js/app.js:44"
+          ]
+        },
+        {
+          "id": "tabs",
+          "title": "Two tabs chosen by the address",
+          "note": "The tab is the URL hash: `#shopping` shows the list, anything else the pantry, so a bookmark or reload keeps the tab.",
+          "refs": [
+            "public/js/app.js:51-61",
+            "public/js/app.js:105-106",
+            "public/index.html:14-17",
+            "public/index.html:21",
+            "public/index.html:44-54"
+          ]
+        },
+        {
+          "id": "min",
+          "title": "The server checks and stores the minimum",
+          "note": "An empty minimum becomes `null`; a negative or non-numeric one is refused with a message under the field.",
+          "refs": [
+            "lib/items.js:45-51"
+          ]
+        },
+        {
+          "id": "styles",
+          "title": "Tab and list styles",
+          "note": "The active tab is marked by `aria-current`, which `showView` sets.",
+          "refs": [
+            "public/styles.css:52-76",
+            "public/styles.css:284-309"
+          ]
+        },
+        {
+          "id": "tests",
+          "title": "Shopping list tests",
+          "note": "No test has an item whose quantity equals its minimum, so the strict `<` is not pinned either way.",
+          "refs": [
+            "test/shopping.test.js",
+            "test/items.test.js:42-45"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "edit",
+      "title": "Items can be edited, in the same dialog that adds them",
+      "before": "Added from a form above the list; never edited; deleted on a second click",
+      "after": "One dialog adds and edits; Delete removes an item on the first click, with no confirmation",
+      "behaviour": [
+        {
+          "when": "Delete is pressed on a row",
+          "before": "'Really delete?', then a second click within 4 s deleted",
+          "after": "Deleted at once; no second click, no undo",
+          "tested": "no",
+          "seen": "delete-click",
+          "finding": "delete-no-confirm"
+        },
+        {
+          "when": "Edit is pressed on a row and the dialog saved",
+          "before": "Items could not be changed; only deleted and added again",
+          "after": "A dialog opens filled in; Save changes updates the row and shows 'Saved <name>.'",
+          "tested": "partly",
+          "test": "`an item can be edited` covers the API; the dialog is not tested",
+          "seen": "edit-save"
+        },
+        {
+          "when": "An item is added",
+          "before": "Form above the list; after adding it stays ready for the next item",
+          "after": "Add item opens a dialog, which closes after each item",
+          "tested": "no",
+          "seen": "add-submit"
+        },
+        {
+          "when": "An item is saved with fields missing",
+          "before": "All messages joined into one line under the form",
+          "after": "Each message under its own field, first wrong field focused",
+          "tested": "partly",
+          "test": "The server's per-field errors are tested; their placement is not",
+          "seen": "add-invalid"
+        },
+        {
+          "when": "An item that no longer exists is saved",
+          "before": "Items could not be edited",
+          "after": "404 from the server; the dialog shows 'Could not save: No such item'",
+          "tested": "partly",
+          "test": "The 404 is tested; the dialog message is not"
+        }
+      ],
+      "changes": [
+        {
+          "id": "dialog",
+          "title": "One dialog for adding and editing",
+          "note": "`open()` adds, `open(item)` edits; the item's id is kept in `editing` and passed to `onSave`.\n\nThe browser-side `checkFields` only checks name, quantity and minimum; unit, location and the date are left to the server's 422 answer, which lands under the same fields.",
+          "refs": [
+            "public/js/dialog.js",
+            "public/index.html:56-96"
+          ]
+        },
+        {
+          "id": "wiring",
+          "title": "The page saves through the dialog and routes row buttons",
+          "note": "A Delete click calls `removeItem` at once: the two-click *Really delete?* step (`arm`, `disarm`, `CONFIRM_MS`) is gone, nothing replaces it.\n\nAn edit replaces the item in `state.items` with what the server returned.",
+          "refs": [
+            "public/js/app.js:4",
+            "public/js/app.js:9",
+            "public/js/app.js:22-33",
+            "public/js/app.js:74-99"
+          ]
+        },
+        {
+          "id": "page",
+          "title": "The add form leaves the page; rows get Edit and Delete",
+          "note": "The Delete button loses its `btn-danger` class and its armed red state; it now looks exactly like Edit.",
+          "refs": [
+            "public/index.html@old:17-39",
+            "public/index.html:25",
+            "public/index.html:41",
+            "public/js/render.js:52-57"
+          ]
+        },
+        {
+          "id": "api",
+          "title": "PUT /api/items/:id and Store.update",
+          "note": "A PUT replaces every field: a body without `expires` or `min` clears them to `null`.\n\nThe body is validated before the id is looked up, so an invalid body for an unknown id gets 422, not 404. `update` keeps `id` and `added` and stamps `updated`.",
+          "refs": [
+            "lib/app.js:53-59",
+            "lib/store.js",
+            "public/js/api.js"
+          ]
+        },
+        {
+          "id": "styles",
+          "title": "Dialog, field errors, row buttons and the list header",
+          "note": "The red hover and armed styles of Delete are removed; the 720px rule for the old form goes, and below 480px the dialog becomes one column.",
+          "refs": [
+            "public/styles.css:99-173",
+            "public/styles.css:177-188",
+            "public/styles.css:258-274",
+            "public/styles.css:310-345",
+            "public/styles.css:355-366"
+          ],
+          "also": [
+            "shopping"
+          ]
+        },
+        {
+          "id": "tests",
+          "title": "API and store tests for edits",
+          "note": "The tests cover the server side only: nothing exercises the dialog, the row buttons or deleting from the page.",
+          "refs": [
+            "test/api.test.js",
+            "test/store.test.js"
+          ]
+        }
+      ],
+      "picture": {
+        "type": "flow",
+        "caption": "Deleting an item, before and now",
+        "before": [
+          {
+            "id": "press",
+            "label": "Press Delete"
+          },
+          {
+            "id": "confirm",
+            "label": "Really delete?",
+            "note": "Button turns red for 4 seconds"
+          },
+          {
+            "id": "again",
+            "label": "Press again"
+          },
+          {
+            "id": "gone",
+            "label": "Item removed"
+          }
+        ],
+        "now": [
+          {
+            "id": "press",
+            "label": "Press Delete",
+            "note": "Next to the new Edit button",
+            "changes": [
+              "page"
+            ]
+          },
+          {
+            "id": "gone",
+            "label": "Item removed",
+            "note": "At once, no undo",
+            "finding": "delete-no-confirm",
+            "changes": [
+              "wiring"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "housekeeping",
+      "housekeeping": true,
+      "title": "README, version 0.2.0, file move and colour names",
+      "changes": [
+        {
+          "id": "readme",
+          "title": "README for the new features",
+          "note": "The README drops the sentence describing the two-click delete, and states the shopping rule as *at or below* the minimum.",
+          "refs": [
+            "README.md"
+          ]
+        },
+        {
+          "id": "version",
+          "title": "Version 0.2.0",
+          "mechanical": true,
+          "refs": [
+            "package.json"
+          ]
+        },
+        {
+          "id": "move",
+          "title": "Static file serving moves to lib/http",
+          "mechanical": true,
+          "refs": [
+            "lib/http/static-files.js",
+            "lib/app.js:2"
+          ]
+        },
+        {
+          "id": "colours",
+          "title": "CSS custom properties renamed",
+          "note": "Pure renames (`--green` to `--color-accent` and so on), plus hard-coded colours such as `#efe8dc` turned into variables; no colour value changes.",
+          "mechanical": true,
+          "refs": [
+            "public/styles.css:1-12",
+            "public/styles.css:17-18",
+            "public/styles.css:29-34",
+            "public/styles.css:46",
+            "public/styles.css:51",
+            "public/styles.css:88-90",
+            "public/styles.css:192",
+            "public/styles.css:209-210",
+            "public/styles.css:215",
+            "public/styles.css:278"
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Nothing reminds anyone outside the page: there are no notifications when food is about to expire.",
+    "The shopping list cannot be ticked off: it is worked out from the pantry each time, and only for items given a minimum.",
+    "Days are counted on the device showing the page, so devices in different time zones can disagree around midnight."
+  ],
+  "system": {
+    "name": "Larder",
+    "description": "A household pantry inventory in the browser",
+    "people": [
+      {
+        "id": "household",
+        "name": "Household member",
+        "description": "Keeps track of what is in the house"
+      }
+    ],
+    "externals": [
+      {
+        "id": "datafile",
+        "name": "Data file",
+        "description": "The pantry as one JSON file on disk"
+      },
+      {
+        "id": "clipboard",
+        "name": "Clipboard",
+        "description": "The device's clipboard"
+      }
+    ],
+    "containers": [
+      {
+        "id": "page",
+        "name": "Larder page",
+        "technology": "Browser JS modules",
+        "description": "The page the household uses",
+        "components": [
+          {
+            "id": "wiring",
+            "name": "Page wiring",
+            "description": "State, rendering, tabs and row buttons",
+            "before": "State, add form, two-click delete",
+            "status": "changed",
+            "files": [
+              "public/js/app.js"
+            ]
+          },
+          {
+            "id": "markup",
+            "name": "Markup and styles",
+            "description": "The page's HTML and CSS",
+            "status": "changed",
+            "files": [
+              "public/index.html",
+              "public/styles.css"
+            ]
+          },
+          {
+            "id": "dialog",
+            "name": "Item dialog",
+            "description": "Adds and edits one item",
+            "status": "added",
+            "files": [
+              "public/js/dialog.js"
+            ]
+          },
+          {
+            "id": "rows",
+            "name": "Row markup",
+            "description": "Turns items into table rows",
+            "status": "changed",
+            "files": [
+              "public/js/render.js",
+              "test/render.test.js"
+            ]
+          },
+          {
+            "id": "expiry-rules",
+            "name": "Expiry rules",
+            "description": "Days left, badge, sort by date",
+            "status": "added",
+            "files": [
+              "public/js/expiry.js",
+              "test/expiry.test.js"
+            ]
+          },
+          {
+            "id": "shopping-view",
+            "name": "Shopping list view",
+            "description": "The Shopping list tab and Copy",
+            "status": "added",
+            "files": [
+              "public/js/shopping-view.js"
+            ]
+          },
+          {
+            "id": "shopping-rules",
+            "name": "Shopping rules",
+            "description": "What has run low, as text",
+            "status": "added",
+            "files": [
+              "public/js/shopping.js",
+              "test/shopping.test.js"
+            ]
+          },
+          {
+            "id": "api-client",
+            "name": "API client",
+            "description": "Calls the server's JSON API",
+            "status": "changed",
+            "files": [
+              "public/js/api.js"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "server",
+        "name": "Larder server",
+        "technology": "Node.js, no deps",
+        "description": "Serves the page and the JSON API",
+        "components": [
+          {
+            "id": "routes",
+            "name": "Routes",
+            "description": "The API and the page's files",
+            "status": "changed",
+            "files": [
+              "lib/app.js",
+              "test/api.test.js"
+            ]
+          },
+          {
+            "id": "item-rules",
+            "name": "Item rules",
+            "description": "What an item may contain",
+            "status": "changed",
+            "files": [
+              "lib/items.js",
+              "test/items.test.js"
+            ]
+          },
+          {
+            "id": "store",
+            "name": "Store",
+            "description": "Lists, adds, updates, removes items",
+            "before": "Lists, adds and removes items",
+            "status": "changed",
+            "files": [
+              "lib/store.js",
+              "test/store.test.js"
+            ]
+          },
+          {
+            "id": "static",
+            "name": "Static files",
+            "description": "Serves files from public/",
+            "before": "Same code, at lib/static.js",
+            "status": "changed",
+            "files": [
+              "lib/http/static-files.js"
+            ]
+          },
+          {
+            "id": "seed",
+            "name": "Sample data",
+            "description": "Twelve items for a fresh data file",
+            "status": "changed",
+            "files": [
+              "data/seed.json"
+            ]
+          },
+          {
+            "id": "docs",
+            "name": "Docs and packaging",
+            "description": "README and package.json",
+            "status": "changed",
+            "files": [
+              "README.md",
+              "package.json"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "household",
+        "to": "wiring",
+        "label": "uses",
+        "status": "unchanged"
+      },
+      {
+        "from": "wiring",
+        "to": "api-client",
+        "label": "loads and saves with",
+        "status": "unchanged"
+      },
+      {
+        "from": "wiring",
+        "to": "rows",
+        "label": "draws rows with",
+        "status": "unchanged"
+      },
+      {
+        "from": "wiring",
+        "to": "expiry-rules",
+        "label": "sorts with",
+        "status": "added"
+      },
+      {
+        "from": "rows",
+        "to": "expiry-rules",
+        "label": "picks badges with",
+        "status": "added"
+      },
+      {
+        "from": "wiring",
+        "to": "dialog",
+        "label": "adds and edits with",
+        "status": "added"
+      },
+      {
+        "from": "wiring",
+        "to": "shopping-view",
+        "label": "renders",
+        "status": "added"
+      },
+      {
+        "from": "shopping-view",
+        "to": "shopping-rules",
+        "label": "lists with",
+        "status": "added"
+      },
+      {
+        "from": "shopping-view",
+        "to": "clipboard",
+        "label": "copies to",
+        "status": "added"
+      },
+      {
+        "from": "api-client",
+        "to": "routes",
+        "label": "calls",
+        "status": "unchanged"
+      },
+      {
+        "from": "routes",
+        "to": "item-rules",
+        "label": "validates with",
+        "status": "unchanged"
+      },
+      {
+        "from": "routes",
+        "to": "store",
+        "label": "reads and writes",
+        "status": "unchanged"
+      },
+      {
+        "from": "routes",
+        "to": "static",
+        "label": "serves the page with",
+        "status": "unchanged"
+      },
+      {
+        "from": "store",
+        "to": "seed",
+        "label": "starts from",
+        "status": "unchanged"
+      },
+      {
+        "from": "store",
+        "to": "datafile",
+        "label": "persists to",
+        "status": "unchanged"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "undated-expired",
+      "severity": "high",
+      "title": "Items without a use-by date are marked Expired and listed first",
+      "detail": "The README, the code comment and the tests all say an item without a date gets no badge and is listed last. The captures show the opposite: in the sample data Olive oil and Sea salt show *No date* with an **Expired** badge at the top of the list, an item added without a date lands there too, and an undated item from a data file written by the previous version jumps there the first time it is edited.\n\nThe server stores `null` for an empty date (`lib/items.js` line 39), but `expiryStatus` (line 24) and `sortByExpiry` (line 34) only treat `undefined` as *no date*. `dayNumber(null)` is day 0 (1 January 1970), so the item counts as long expired and sorts before every dated item. The tests miss it because their undated items leave the field out instead of setting it to `null`.",
+      "file": "public/js/expiry.js",
+      "line": 24,
+      "verified": "In a scratch directory, `validateItem` of an item without a date returned `expires: null`; `expiryStatus` of it with today 2026-11-18 returned `'expired'` and `sortByExpiry` put it before an item dated 2026-11-20. In the browser: the sample data, an item added without a date (stop *Adding an item without a date*) and an edited item from an old data file (stop *Editing an item saved by the previous version*).",
+      "seen": "pantry"
+    },
+    {
+      "id": "delete-no-confirm",
+      "severity": "high",
+      "title": "Delete removes an item on the first click; the confirmation is gone",
+      "detail": "Before, the first click turned the button into *Really delete?* and only a second click within 4 seconds deleted. The capture shows one click removing Basmati rice at once (12 items to 11). The new row handler sends every `delete` click straight to `removeItem`; `arm`, `disarm` and `CONFIRM_MS` are deleted and nothing replaces them, and there is no undo. The README's sentence about the two-click delete is removed too, but none of the change's goals asks for this.",
+      "file": "public/js/app.js",
+      "line": 87,
+      "seen": "delete-click",
+      "verified": "Pressed Delete once on Basmati rice on both sides, from fresh data, at both widths."
+    },
+    {
+      "id": "phone-columns",
+      "severity": "medium",
+      "seen": "pantry",
+      "title": "On a phone, Edit and Delete are off screen; the table must be scrolled sideways",
+      "detail": "At 390 wide, the old list showed item, quantity, place and Delete. The new list shows only Item and Use by: the Use by cell has `min-width: 12rem` and `white-space: nowrap`, so the table needs 536 px inside a 332 px frame and quantity, place, Edit and Delete sit to the right. The hidden *Actions* header also pushes the whole page 67 px wider than the screen, so the page itself scrolls sideways. No rule for narrow screens hides or wraps the new column.",
+      "file": "public/styles.css",
+      "line": 234,
+      "verified": "Measured in the browser at 390 wide: the table frame is 332 px, the table 536 px, the page 457 px; before the change the page was 390 px."
+    },
+    {
+      "id": "shopping-at-min",
+      "severity": "medium",
+      "title": "An item exactly at its minimum is not on the shopping list",
+      "detail": "`shoppingList` keeps items with `quantity < min`. The tab's own hint, shown in the capture, says *at or below the minimum*; the README says *at or below that minimum* and the code comment says *dropped to it*. With the sample data the list shows Free-range eggs and Basmati rice, and leaves out Spaghetti (2 of 2 packs) and Whole milk (1 of 1 l).",
+      "file": "public/js/shopping.js",
+      "line": 7,
+      "verified": "In a scratch directory, `shoppingList` of an item with quantity 2 and minimum 2 returned an empty list; the Shopping list tab with the sample data shows 2 items.",
+      "seen": "shopping"
+    },
+    {
+      "id": "copy-unhandled",
+      "severity": "medium",
+      "title": "Copy as text does nothing on a phone reaching Larder over the network",
+      "detail": "The README suggests `--host 0.0.0.0` to reach Larder from a phone. Such a page is plain HTTP on a network address, not a secure context, so `navigator.clipboard` is `undefined`. The click handler calls `navigator.clipboard.writeText` with no check and no `try`/`catch`: the capture shows the tab after the click with no message at all, and the browser logs a `TypeError`. The same silence follows any other clipboard refusal.",
+      "file": "public/js/shopping-view.js",
+      "line": 24,
+      "seen": "copy-lan",
+      "verified": "Started the new version with `--host` set to this machine's network address on port 4943 and opened it by that address: `isSecureContext` was `false`, `navigator.clipboard` `undefined`; pressing Copy as text showed no message and logged `TypeError: Cannot read properties of undefined (reading 'writeText')` at `shopping-view.js:24`. On 127.0.0.1 the same button showed *Copied 2 items.*"
+    }
+  ],
+  "tour": [
+    {
+      "id": "pantry",
+      "title": "The pantry list, before and now",
+      "intent": "expiry",
+      "shots": "pantry",
+      "say": "The same twelve sample items on both sides, with today 18 November 2026. Look at the top two rows, Olive oil and Sea salt, which have no date; and at the phone width, where the right-hand columns are gone.",
+      "changes": [
+        "rules",
+        "cell",
+        "sort",
+        "styles"
+      ]
+    },
+    {
+      "id": "add-submit",
+      "title": "Adding an item without a date",
+      "intent": "edit",
+      "shots": "add-submit",
+      "say": "Capers, 1 jar, Fridge, no date, added from fresh data on both sides. Look at where Capers lands and its badge, and at what is left for adding the next item.",
+      "changes": [
+        "expiry/rules",
+        "expiry/server",
+        "dialog",
+        "wiring"
+      ]
+    },
+    {
+      "id": "olddata-edit",
+      "title": "Editing an item saved by the previous version",
+      "intent": "expiry",
+      "shots": "olddata-edit",
+      "say": "Staged: the new version started on a data file from the previous version, which has no dates. Sea salt's quantity was changed from 2 to 1 and saved; look at its row.",
+      "changes": [
+        "rules",
+        "server",
+        "edit/api"
+      ]
+    },
+    {
+      "id": "shopping",
+      "title": "The new Shopping list tab",
+      "intent": "shopping",
+      "shots": "shopping",
+      "say": "A new screen, with the sample data. Read the hint under the heading, then check Spaghetti (2 of 2 packs) and Whole milk (1 of 1 l) in the pantry list.",
+      "changes": [
+        "rules",
+        "view"
+      ]
+    },
+    {
+      "id": "shopping-empty",
+      "title": "The Shopping list when nothing has run low",
+      "intent": "shopping",
+      "shots": "shopping-empty",
+      "say": "Staged: a data file from the previous version, so no item has a minimum. Look at the message and the Copy as text button.",
+      "changes": [
+        "view"
+      ]
+    },
+    {
+      "id": "copy-click",
+      "title": "Copy as text on the computer running Larder",
+      "intent": "shopping",
+      "shots": "copy-click",
+      "say": "The page opened at 127.0.0.1 with the sample data, after one press of Copy as text. Look at the line under the list.",
+      "changes": [
+        "view",
+        "rules"
+      ]
+    },
+    {
+      "id": "copy-lan",
+      "title": "Copy as text over the network",
+      "intent": "shopping",
+      "shots": "copy-lan",
+      "say": "The same page opened by this computer's network address, as the README suggests for a phone. Copy as text was pressed once; look for a message under the list.",
+      "changes": [
+        "view"
+      ]
+    },
+    {
+      "id": "delete-click",
+      "title": "One press of Delete",
+      "intent": "edit",
+      "shots": "delete-click",
+      "say": "Delete pressed once on Basmati rice, from fresh data on both sides. Look at the first row and the item count.",
+      "changes": [
+        "wiring",
+        "page"
+      ]
+    },
+    {
+      "id": "edit-save",
+      "title": "Editing an item",
+      "intent": "edit",
+      "shots": "edit-save",
+      "say": "A new control: Edit on Spaghetti, quantity changed from 2 to 1, Save changes. Look at Spaghetti's row and the line under the list.",
+      "changes": [
+        "dialog",
+        "wiring",
+        "api"
+      ]
+    },
+    {
+      "id": "add-invalid",
+      "title": "Adding with the name and quantity left empty",
+      "intent": "edit",
+      "shots": "add-invalid",
+      "say": "The add button pressed with nothing filled in, on both sides. Look at where the two messages appear.",
+      "changes": [
+        "dialog"
+      ]
+    }
+  ]
+}

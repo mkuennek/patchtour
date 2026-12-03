@@ -1,0 +1,1398 @@
+{
+  "title": "Staged production releases, PR previews, sharded tests",
+  "why": "A release replaced every production pod at once, migrated afterwards and could not undo itself. Now migrations run first with their own approval, one canary pod is checked before the rest, PRs get previews, and tests run in four jobs.",
+  "intents": [
+    {
+      "id": "staged",
+      "title": "A production release is tried on one pod first",
+      "before": "All 4 pods replaced at once, then one check of the public address",
+      "after": "1 canary pod, 10 health checks 30 s apart, then the rest; on failure a rollback, to the wrong version",
+      "picture": {
+        "type": "flow",
+        "caption": "What a production deploy does, before and now",
+        "before": [
+          {
+            "id": "deploy",
+            "label": "Replace all 4 pods",
+            "note": "Wait until they report ready"
+          },
+          {
+            "id": "smoke",
+            "label": "Check the public address",
+            "note": "Once; a failure fails the job, nothing is undone",
+            "changes": [
+              "deploy-setup",
+              "deploy-main"
+            ]
+          }
+        ],
+        "now": [
+          {
+            "id": "marker",
+            "label": "Read the last release",
+            "note": "Recorded in the cluster; none yet on the first run",
+            "finding": "first-release",
+            "changes": [
+              "deploy-staged",
+              "deploy-setup"
+            ]
+          },
+          {
+            "id": "canary",
+            "label": "Canary",
+            "note": "1 pod with the new version beside 4 old ones",
+            "changes": [
+              "tracks",
+              "services",
+              "values-canary"
+            ]
+          },
+          {
+            "id": "gate",
+            "label": "Health gate",
+            "note": "10 checks; fails on 2 failed checks or a restart",
+            "finding": "gate-untested",
+            "changes": [
+              "deploy-gate"
+            ],
+            "else": {
+              "label": "Rollback",
+              "note": "Installs the failing version on every pod",
+              "finding": "rollback-marker",
+              "changes": [
+                "deploy-staged"
+              ]
+            }
+          },
+          {
+            "id": "deploy",
+            "label": "Full rollout",
+            "note": "The other 4 pods get the new version",
+            "changes": [
+              "deploy-staged",
+              "deploy-main"
+            ]
+          }
+        ]
+      },
+      "behaviour": [
+        {
+          "when": "A production deploy whose canary stays healthy",
+          "before": "All 4 pods replaced, migrations run in a pod, public `/healthz` checked once",
+          "after": "Canary (1 pod, new tag) beside 4 stable pods; 10 probes 30 s apart (about 4.5 min); then all pods on the new tag",
+          "tested": "yes",
+          "test": "`test_healthy_canary_is_promoted`"
+        },
+        {
+          "when": "The canary fails the health gate (2 failed probes)",
+          "before": "No canary or automatic rollback",
+          "after": "Canary removed, but all 4 stable pods are upgraded to the failing new tag; the job exits 1 saying \"rolled back\"",
+          "tested": "no",
+          "test": "`test_failing_gate_rolls_back_to_previous_release` passes only because its fake marker never changes",
+          "finding": "rollback-marker"
+        },
+        {
+          "when": "Production has no release marker yet (the first run after this change)",
+          "before": "Every deploy was a plain rolling update",
+          "after": "Plain rolling update to the new tag with no canary and no gate, then the marker is created",
+          "tested": "no",
+          "finding": "first-release"
+        },
+        {
+          "when": "A canary container restarts, or one probe of ten fails",
+          "before": "No canary",
+          "after": "A restart fails the gate at once; a single failed probe is tolerated",
+          "tested": "no",
+          "test": "Fakes always report no restarts; the one-failure tolerance has no test",
+          "finding": "gate-untested"
+        },
+        {
+          "when": "A staging deploy",
+          "before": "Helm upgrade, migrations in a pod, check of the public `/healthz`",
+          "after": "Helm upgrade only (migrations ran earlier; no health check)",
+          "tested": "yes",
+          "test": "`test_staging_is_a_plain_rolling_update`"
+        }
+      ],
+      "changes": [
+        {
+          "id": "deploy-staged",
+          "title": "staged_deploy and rollback",
+          "note": "A rollback restores the new version, not the old one. Read in order: line 100 reads the marker into `previous`, line 108 overwrites it with the **new** tag before the gate, and `rollback()` (line 93) reads the marker again instead of using `previous`. The canary upgrade on line 110 does use `previous` correctly.",
+          "refs": [
+            "scripts/ci/deploy.py:90-117"
+          ]
+        },
+        {
+          "id": "deploy-gate",
+          "title": "health_gate",
+          "note": "Probes the canary Service through the API server proxy (line 72) and requires `release == tag`. Up to `GATE_MAX_FAILURES = 1` failed probe is tolerated. Restarts are summed from the canary pods' `restartCount` (line 85).",
+          "refs": [
+            "scripts/ci/deploy.py:59-89"
+          ]
+        },
+        {
+          "id": "deploy-setup",
+          "title": "Environments, helm_upgrade and the release marker",
+          "note": "The marker is one value, `data.tag` of the `notes-api-release` ConfigMap: there is no separate \"previous\" slot. `write_release_marker` patches it, so it assumes the ConfigMap already exists. `DeployError` and `smoke_test` are gone (the public address is no longer checked) and `Shell.http_status` is now unused.\n\nThe removed `run_migrations` shows up here because its lines sit between the new ones; intent 2 explains why it is gone.",
+          "refs": [
+            "scripts/ci/deploy.py:1",
+            "scripts/ci/deploy.py:5-58"
+          ]
+        },
+        {
+          "id": "deploy-main",
+          "title": "deploy() and main()",
+          "note": "`deploy()` returns whether the release stayed; a rollback makes `main()` exit 1, like a failure. The removed `run_migrations` and `smoke_test` calls belong to intents 2 and 1.",
+          "refs": [
+            "scripts/ci/deploy.py:118-129",
+            "scripts/ci/deploy.py:134-144"
+          ]
+        },
+        {
+          "id": "tracks",
+          "title": "Deployment rendered once per track",
+          "note": "`$tracks` holds the stable track and, when enabled, the canary. The stable Deployment keeps its name and selector, so an existing release upgrades in place. Inside `range`, values are read through `$.Values`. The database lines in between belong to intent 3.",
+          "refs": [
+            "deploy/chart/templates/deployment.yaml:1-37",
+            "deploy/chart/templates/deployment.yaml:43",
+            "deploy/chart/templates/deployment.yaml:61-62"
+          ]
+        },
+        {
+          "id": "services",
+          "title": "Shared Service and canary Service",
+          "note": "Dropping `app.kubernetes.io/instance` from the main selector is what sends traffic to the canary. The Migration Job's pods use a different name label, so they are not selected.",
+          "refs": [
+            "deploy/chart/templates/service.yaml"
+          ]
+        },
+        {
+          "id": "values-canary",
+          "title": "Canary defaults",
+          "note": "Canary off by default, so every other render is unchanged. Production gets `canary.replicas: 1` from here; `values-production.yaml` is unchanged.",
+          "refs": [
+            "deploy/chart/values.yaml:10-14"
+          ]
+        },
+        {
+          "id": "workflow",
+          "title": "The production job runs the staged deploy",
+          "note": "The production job runs the same script under a renamed step; canary, gate and rollback live in `deploy.py`.",
+          "refs": [
+            ".github/workflows/deploy.yml:88-89",
+            ".github/workflows/deploy.yml@old:66-67"
+          ]
+        },
+        {
+          "id": "docs",
+          "title": "The delivery guide describes canary, gate and rollback",
+          "note": "Line 41 says the stable pods \"stay on, or return to, the previous release\" on rollback; the code does not (see the rollback finding).",
+          "refs": [
+            "docs/delivery.md:33-50"
+          ]
+        },
+        {
+          "id": "deploy-tests",
+          "title": "Deploy tests",
+          "note": "`FakeShell` returns the same `v41` for every `kubectl get configmap`, whatever was patched in between, so the rollback test cannot see the overwritten marker. No test covers the missing-marker path, restarts, or the one-failure tolerance.",
+          "refs": [
+            "scripts/ci/tests/test_deploy.py"
+          ],
+          "also": [
+            "migrations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "migrations",
+      "title": "Schema changes run first, as their own approved step",
+      "before": "Run inside a new pod after every pod had already been replaced",
+      "after": "A one-off job before any new pod starts, with its own approval; skipped when nothing is pending",
+      "picture": {
+        "type": "flow",
+        "caption": "Where schema changes run in a release, before and now",
+        "before": [
+          {
+            "id": "staging",
+            "label": "Deploy staging"
+          },
+          {
+            "id": "prod",
+            "label": "Deploy production",
+            "approval": true
+          },
+          {
+            "id": "migrate",
+            "label": "Migrate production",
+            "note": "Inside a new pod, after every pod was replaced",
+            "changes": [
+              "no-pod-migrate"
+            ]
+          }
+        ],
+        "now": [
+          {
+            "id": "staging",
+            "label": "Deploy staging",
+            "note": "Migrates the staging database first",
+            "changes": [
+              "wf-plan"
+            ]
+          },
+          {
+            "id": "plan",
+            "label": "List production changes",
+            "note": "Pending migrations, read with staging's access",
+            "finding": "plan-credentials",
+            "changes": [
+              "wf-plan",
+              "migrate-main",
+              "migrator-plan"
+            ]
+          },
+          {
+            "id": "migrate",
+            "label": "Migrate production",
+            "approval": true,
+            "note": "A one-off job; skipped when nothing is pending",
+            "finding": "migrate-failure",
+            "changes": [
+              "wf-migrate",
+              "migrate-run-job",
+              "job-yaml"
+            ]
+          },
+          {
+            "id": "prod",
+            "label": "Deploy production",
+            "approval": true,
+            "note": "Only after the migrations succeeded or were skipped",
+            "changes": [
+              "wf-needs"
+            ]
+          }
+        ]
+      },
+      "behaviour": [
+        {
+          "when": "A commit lands on main",
+          "before": "build → deploy-staging → deploy-production (approval)",
+          "after": "build → deploy-staging (+ migrate, + plan) → migrate-production (approval, if pending) → deploy-production (approval)",
+          "tested": "no",
+          "test": "Workflow file; nothing tests it"
+        },
+        {
+          "when": "No production migration is pending",
+          "before": "Migrations always ran after the deploy",
+          "after": "migrate-production is skipped and deploy-production still runs (`!failure() && !cancelled()`)",
+          "tested": "no",
+          "test": "The `pending` output of `migrate.py main()` is untested"
+        },
+        {
+          "when": "Production migrations fail or are not approved",
+          "before": "Migrations ran after the new pods were live",
+          "after": "deploy-production does not run; the old pods keep serving",
+          "tested": "no"
+        },
+        {
+          "when": "A migration fails inside the Job",
+          "before": "The deploy job failed after the new pods were already live",
+          "after": "`kubectl wait` runs to its 10-minute timeout, then the Job and its log are deleted",
+          "tested": "partly",
+          "test": "`test_job_is_deleted_when_waiting_fails`; the wait on a failed Job is not",
+          "finding": "migrate-failure"
+        },
+        {
+          "when": "python -m notes_api.migrate --plan",
+          "before": "No --plan flag: the module always applied",
+          "after": "Prints `pending <name>` per pending file, applies nothing",
+          "tested": "yes",
+          "test": "`test_plan_lists_pending_and_applies_nothing`"
+        }
+      ],
+      "changes": [
+        {
+          "id": "wf-migrate",
+          "title": "migrate-production: the gated migration job",
+          "note": "Runs only when `pending == 'true'`, behind the `production-migrations` environment (its approval is the gate). It applies with the same image tag the plan used.",
+          "refs": [
+            ".github/workflows/deploy.yml:57-72"
+          ]
+        },
+        {
+          "id": "wf-plan",
+          "title": "Staging migrates first and lists production's pending changes",
+          "note": "The production plan runs with staging's cluster credentials. It (line 53) runs inside the `deploy-staging` job, under the `staging` environment and its `KUBECONFIG_B64` secret, but targets the production namespace `notes`. That only works if both environments share one cluster and one credential.",
+          "refs": [
+            ".github/workflows/deploy.yml:47-48",
+            ".github/workflows/deploy.yml:51-55"
+          ]
+        },
+        {
+          "id": "wf-needs",
+          "title": "deploy-production waits for the migrations",
+          "note": "Production deploys when the migration job succeeded or was skipped, and not when it failed or was not approved. That is `needs: [deploy-staging, migrate-production]` with `!failure() && !cancelled()`.",
+          "refs": [
+            ".github/workflows/deploy.yml:73-78"
+          ]
+        },
+        {
+          "id": "migrate-run-job",
+          "title": "run_job: render, apply, wait, read the log, delete",
+          "note": "A failed migration holds the pipeline for the full 10 minutes, and its log is deleted before anyone reads it. Line 37 waits only for `condition=complete`. A Job with `backoffLimit: 0` that fails never becomes complete, so the wait lasts the full 10 minutes. The `finally` on line 40 deletes the Job (and with it the pod) before anyone reads the failed migration's log.",
+          "refs": [
+            "scripts/ci/migrate.py:1-44"
+          ]
+        },
+        {
+          "id": "migrate-main",
+          "title": "main: print the log, set pending",
+          "note": "In `DRY_RUN=1` the log is empty, so a dry run always reports `pending=false`.",
+          "refs": [
+            "scripts/ci/migrate.py:45-61"
+          ]
+        },
+        {
+          "id": "job-yaml",
+          "title": "migrate-job.yaml",
+          "note": "The Job always reads `DATABASE_URL` from the Secret, ignoring `database.url`; fine because previews migrate on start instead.",
+          "refs": [
+            "deploy/chart/templates/migrate-job.yaml"
+          ]
+        },
+        {
+          "id": "values-job",
+          "title": "Values that switch the Job on",
+          "note": "`jobName` empty means no Job is rendered, so a normal `helm upgrade` is unchanged.",
+          "refs": [
+            "deploy/chart/values.yaml:33-36"
+          ]
+        },
+        {
+          "id": "write-output",
+          "title": "write_output",
+          "note": "`write_output` is used by `migrate.py` for `pending`, and by the preview script (intent 3) for its plan and URL. Writes even in `DRY_RUN=1`, unlike `Shell.run`.",
+          "refs": [
+            "scripts/ci/shell.py"
+          ],
+          "also": [
+            "previews"
+          ]
+        },
+        {
+          "id": "migrator-plan",
+          "title": "--plan",
+          "note": "`pending()` calls `applied()`, which runs `CREATE TABLE IF NOT EXISTS schema_migrations`, so a plan against an empty database still creates that table.",
+          "refs": [
+            "notes_api/migrate.py"
+          ]
+        },
+        {
+          "id": "no-pod-migrate",
+          "title": "The deploy no longer migrates inside a pod",
+          "note": "`run_migrations` ran `python -m notes_api.migrate` in a new pod after the rollout; the deploy script no longer touches the database.",
+          "refs": [
+            "scripts/ci/deploy.py@old:48-53",
+            "scripts/ci/deploy.py@old:65"
+          ],
+          "also": [
+            "staged"
+          ]
+        },
+        {
+          "id": "docs",
+          "title": "The delivery guide lists the migration stages",
+          "note": "The guide's whole old release section is removed here; intent 1 shows its replacement for the deploy itself.",
+          "refs": [
+            "docs/delivery.md:28-32"
+          ]
+        },
+        {
+          "id": "migrate-step-tests",
+          "title": "Migration step tests",
+          "refs": [
+            "scripts/ci/tests/test_migrate_step.py"
+          ],
+          "note": "The order render, apply, wait, read the log, delete is pinned, and so is the delete after a failed wait. Nothing checks that a failed migration's log is read before the Job is deleted."
+        },
+        {
+          "id": "migrator-tests",
+          "title": "Plan test",
+          "refs": [
+            "tests/test_migrate.py"
+          ],
+          "note": "One new test pins that a plan lists the pending migrations of an empty database and applies none of them."
+        }
+      ]
+    },
+    {
+      "id": "previews",
+      "title": "Every pull request gets its own running preview",
+      "before": "No deployed copy: reviewers ran the service on their own machine",
+      "after": "Each push redeploys it at its own address; removed on merge, left running when closed unmerged",
+      "picture": {
+        "type": "flow",
+        "caption": "The life of a pull request, before and now",
+        "before": [
+          {
+            "id": "push",
+            "label": "Push to the pull request",
+            "note": "Tests run; nothing is deployed"
+          },
+          {
+            "id": "close",
+            "label": "Close the pull request",
+            "note": "Nothing to clean up"
+          }
+        ],
+        "now": [
+          {
+            "id": "push",
+            "label": "Push to the pull request",
+            "changes": [
+              "preview-triggers"
+            ]
+          },
+          {
+            "id": "build",
+            "label": "Build and push the image",
+            "note": "Tagged with the pull request and commit",
+            "changes": [
+              "preview-steps"
+            ]
+          },
+          {
+            "id": "deploy",
+            "label": "Deploy the preview",
+            "note": "Own namespace and address, 1 pod, empty database",
+            "changes": [
+              "preview-commands",
+              "values-preview",
+              "chart"
+            ]
+          },
+          {
+            "id": "comment",
+            "label": "Post the address",
+            "note": "A new comment on every push",
+            "changes": [
+              "preview-comment"
+            ]
+          },
+          {
+            "id": "close",
+            "label": "Close the pull request",
+            "note": "The preview is removed on merge only",
+            "finding": "preview-leak",
+            "changes": [
+              "preview-plan",
+              "preview-steps"
+            ]
+          }
+        ]
+      },
+      "behaviour": [
+        {
+          "when": "A PR is opened, reopened or pushed to",
+          "before": "No previews",
+          "after": "`helm upgrade --install notes-api-pr-<N>` into namespace `notes-pr-<N>`, host `pr-<N>.preview.example.test`",
+          "tested": "yes",
+          "test": "`test_new_commits_deploy_the_preview`, `test_deploy_uses_a_namespace_and_host_per_pr`"
+        },
+        {
+          "when": "A pull request with a preview is pushed to again",
+          "before": "No comments",
+          "after": "Another comment is posted; earlier ones are never updated",
+          "tested": "no"
+        },
+        {
+          "when": "A PR is merged",
+          "before": "No previews",
+          "after": "`helm uninstall` and the namespace is deleted",
+          "tested": "yes",
+          "test": "`test_merged_pr_tears_the_preview_down`, `test_teardown_removes_release_and_namespace`"
+        },
+        {
+          "when": "A PR is closed without merging",
+          "before": "No previews",
+          "after": "`plan_action` returns `skip`: release, namespace and pod keep running",
+          "tested": "no",
+          "finding": "preview-leak"
+        },
+        {
+          "when": "A preview is deployed",
+          "before": "No preview values",
+          "after": "1 replica, SQLite in `/tmp` (empty on every pod start), migrate on start, no TLS, small resources",
+          "tested": "no"
+        }
+      ],
+      "changes": [
+        {
+          "id": "preview-plan",
+          "title": "Naming and plan_action",
+          "note": "A closed pull request is torn down only when it was merged: line 35 requires `merged`. Everything that is not a deploy action or a merged close falls through to `skip`.",
+          "refs": [
+            "scripts/ci/preview.py:1-37"
+          ]
+        },
+        {
+          "id": "preview-commands",
+          "title": "deploy_preview, teardown_preview and main",
+          "note": "The returned URL is `http://` because previews run without TLS (`ingress.tls: false` in the preview values). `main()` does not check that `--pr` and `--tag` were given; a missing `--pr` produces names like `notes-pr-None`.",
+          "refs": [
+            "scripts/ci/preview.py:38-74"
+          ]
+        },
+        {
+          "id": "preview-triggers",
+          "title": "Triggers, concurrency and the preview tag",
+          "note": "The workflow subscribes to `closed`, but what happens on it is decided by `preview.py plan` (see Preview script). `cancel-in-progress: true` per PR number means a close event cancels a deploy that is still running.",
+          "refs": [
+            ".github/workflows/preview.yml:1-30"
+          ]
+        },
+        {
+          "id": "preview-steps",
+          "title": "Plan, then build and deploy, or tear down",
+          "note": "There is no fallback for `skip`: a closed, unmerged PR leaves the release and namespace in place. Every later step is guarded by `steps.plan.outputs.action`. Cluster access uses a separate `PREVIEW_KUBECONFIG_B64` secret.",
+          "refs": [
+            ".github/workflows/preview.yml:31-49"
+          ]
+        },
+        {
+          "id": "preview-comment",
+          "title": "Post the preview URL",
+          "note": "`createComment` on every deploy run; earlier comments are never found or updated.",
+          "refs": [
+            ".github/workflows/preview.yml:50-61"
+          ]
+        },
+        {
+          "id": "values-preview",
+          "title": "values-preview.yaml",
+          "refs": [
+            "deploy/chart/values-preview.yaml"
+          ],
+          "note": "One replica, SQLite in `/tmp` (empty whenever the pod starts), migrate on start, no TLS."
+        },
+        {
+          "id": "chart",
+          "title": "The chart can run without the database Secret and without TLS",
+          "note": "`database.url` replaces the Secret, `migrateOnStart` sets `MIGRATE_ON_START=1`, and `ingress.tls: false` drops the TLS block. All default to the old rendering.",
+          "refs": [
+            "deploy/chart/templates/deployment.yaml:38-40",
+            "deploy/chart/templates/deployment.yaml:45-49",
+            "deploy/chart/values.yaml:18-19",
+            "deploy/chart/values.yaml:31",
+            "deploy/chart/templates/ingress.yaml"
+          ]
+        },
+        {
+          "id": "docs",
+          "title": "The delivery guide describes previews",
+          "note": "The guide mentions removal on merge only, which matches the code but not what a reader expects for closed pull requests.",
+          "refs": [
+            "docs/delivery.md:15-20"
+          ]
+        },
+        {
+          "id": "preview-tests",
+          "title": "Preview tests",
+          "note": "`test_other_events_are_ignored` checks `labeled`, but no test sends `closed` with `merged: false`.",
+          "refs": [
+            "scripts/ci/tests/test_preview.py"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shards",
+      "title": "Tests run in four parallel jobs",
+      "before": "One job ran a compile check, then every test file",
+      "after": "Four jobs share the files, no compile check; of today's 9 files one (4 tests) runs in no job",
+      "picture": {
+        "type": "flow",
+        "caption": "What a test run does, before and now",
+        "before": [
+          {
+            "id": "compile",
+            "label": "Compile check",
+            "note": "Every module is compiled once",
+            "finding": "compile-check",
+            "changes": [
+              "ci-matrix"
+            ]
+          },
+          {
+            "id": "tests",
+            "label": "Run the tests",
+            "note": "One job runs every file"
+          },
+          {
+            "id": "image",
+            "label": "Build the image"
+          }
+        ],
+        "now": [
+          {
+            "id": "split",
+            "label": "Split the test files",
+            "note": "Each of 4 jobs takes its share",
+            "finding": "shard-drop",
+            "changes": [
+              "split-core",
+              "runner-select"
+            ]
+          },
+          {
+            "id": "tests",
+            "label": "Run the tests",
+            "note": "4 jobs in parallel, none stops the others",
+            "changes": [
+              "ci-matrix"
+            ]
+          },
+          {
+            "id": "image",
+            "label": "Build the image"
+          }
+        ]
+      },
+      "behaviour": [
+        {
+          "when": "A pull request is pushed",
+          "before": "One test job: compile check, then every test file",
+          "after": "Four test jobs (shard 1/4 to 4/4), no compile check; one shard failing does not cancel the others",
+          "tested": "no",
+          "test": "Workflow file; nothing tests it",
+          "finding": "shard-drop"
+        },
+        {
+          "when": "The repo's 9 test files over 4 shards",
+          "before": "One job ran every test file",
+          "after": "2 files per shard; `tests/test_store.py` (4 tests) runs in no shard",
+          "tested": "no",
+          "test": "Tests use 8/4, 6/3, 7/4, 12/4 only",
+          "finding": "shard-drop"
+        },
+        {
+          "when": "A syntax error in a module no test imports (notes_api/server.py)",
+          "before": "Failed the compile check",
+          "after": "CI passes; the image job does not compile Python either",
+          "tested": "no",
+          "finding": "compile-check"
+        },
+        {
+          "when": "8 files over 4 shards",
+          "before": "No shards",
+          "after": "2 files per shard, each file exactly once, independent of input order",
+          "tested": "yes",
+          "test": "`test_every_file_runs_exactly_once`, `test_split_does_not_depend_on_input_order`"
+        },
+        {
+          "when": "A shard has no files",
+          "before": "No shards",
+          "after": "Prints `Shard N has no test files` and exits 0",
+          "tested": "no"
+        }
+      ],
+      "changes": [
+        {
+          "id": "split-core",
+          "title": "parse_shard and shard_files",
+          "note": "Some test files run in no shard: 9 files over 4 shards leave one out. Line 25: `per_shard = round(len / total)` rounds **down** whenever the fraction is below .5, and Python rounds 2.5 to 2. Every shard then takes `per_shard` files and the last shard does not take the remainder, so `len - total * per_shard` files are never assigned. 9/4 and 10/4 lose files; 7/4 and 11/4 do not.",
+          "refs": [
+            "scripts/ci/split_tests.py"
+          ]
+        },
+        {
+          "id": "runner-select",
+          "title": "--shard and select()",
+          "note": "`select()` hands the discovered list to `split_tests.shard_files`; nothing checks that the shards together cover every discovered file. An empty shard passes.",
+          "refs": [
+            "scripts/ci/run_tests.py"
+          ]
+        },
+        {
+          "id": "ci-matrix",
+          "title": "The test job becomes a 4-shard matrix",
+          "note": "The shard count appears twice: in `matrix.shard` (line 18) and as the literal `/4` on line 25. They must change together. The removed `Compile check` step has no replacement.",
+          "refs": [
+            ".github/workflows/ci.yml:13",
+            ".github/workflows/ci.yml:15-18",
+            ".github/workflows/ci.yml:24-25"
+          ]
+        },
+        {
+          "id": "docs",
+          "title": "README and delivery guide: shards",
+          "refs": [
+            "README.md:21-22",
+            "docs/delivery.md:9-11"
+          ],
+          "note": "The README and the delivery guide now describe the four shards and the `--shard N/4` option; the guide no longer mentions the compile check."
+        },
+        {
+          "id": "split-tests",
+          "title": "Splitter tests",
+          "note": "Every (count, total) pair in `test_every_file_runs_exactly_once` happens to round up or divide evenly; none matches the repo's 9 files over 4 shards.",
+          "refs": [
+            "scripts/ci/tests/test_split_tests.py"
+          ]
+        },
+        {
+          "id": "runner-tests",
+          "title": "Runner tests",
+          "note": "Only 4 files over 2 shards, which divides evenly.",
+          "refs": [
+            "scripts/ci/tests/test_run_tests.py"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "housekeeping",
+      "housekeeping": true,
+      "title": "Action versions, renamed variables, cluster access",
+      "behaviour": [
+        {
+          "when": "The registry or tag is set through the environment",
+          "before": "Read `REGISTRY` and `IMAGE_TAG`",
+          "after": "Reads `IMAGE_REGISTRY` and `RELEASE_TAG`; the old names are ignored",
+          "tested": "partly",
+          "test": "`test_image_ref_honours_registry_override` covers the registry only"
+        }
+      ],
+      "changes": [
+        {
+          "id": "rename",
+          "title": "IMAGE_TAG becomes RELEASE_TAG, REGISTRY becomes IMAGE_REGISTRY, --image-tag becomes --tag",
+          "note": "The old names are ignored, not rejected: a job or a person still setting `IMAGE_TAG` or `REGISTRY` gets the defaults without a warning.",
+          "refs": [
+            ".github/workflows/deploy.yml:16-17",
+            ".github/workflows/deploy.yml:33",
+            ".github/workflows/deploy.yml:50",
+            "scripts/ci/build.py",
+            "scripts/ci/tests/test_build.py",
+            "scripts/ci/deploy.py:3",
+            "scripts/ci/deploy.py:130-133",
+            "README.md:29",
+            "docs/delivery.md:56-57"
+          ]
+        },
+        {
+          "id": "actions",
+          "title": "Action version bumps",
+          "note": "`actions/checkout` v3 → v4, `actions/setup-python` v4 → v5, `docker/login-action` v3, `azure/setup-helm` v4.",
+          "mechanical": true,
+          "refs": [
+            ".github/workflows/ci.yml:20-21",
+            ".github/workflows/ci.yml:31-32",
+            ".github/workflows/deploy.yml:23-24",
+            ".github/workflows/deploy.yml:27",
+            ".github/workflows/deploy.yml:40-41",
+            ".github/workflows/deploy.yml:44",
+            ".github/workflows/deploy.yml:81-82",
+            ".github/workflows/deploy.yml:85"
+          ]
+        },
+        {
+          "id": "kube",
+          "title": "Cluster access in one line",
+          "mechanical": true,
+          "refs": [
+            ".github/workflows/deploy.yml:46",
+            ".github/workflows/deploy.yml:87"
+          ],
+          "note": "The same commands joined with `&&`. The removed lines at line 87 include the old production deploy step, now shown in intent 1."
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "The first release after this change has no recorded version yet, so it goes to all pods without a canary or health check.",
+    "After the full rollout only the pods' own readiness checks run; the old check of the public address is gone.",
+    "A rollback only changes the pods; schema changes that already ran stay in the database."
+  ],
+  "picture": {
+    "type": "flow",
+    "caption": "How a commit on the main branch reaches production, before and now",
+    "before": [
+      {
+        "id": "build",
+        "label": "Build the image"
+      },
+      {
+        "id": "staging",
+        "label": "Deploy staging",
+        "note": "Upgrade, then migrate, then one check"
+      },
+      {
+        "id": "deploy",
+        "label": "Replace all 4 pods",
+        "approval": true
+      },
+      {
+        "id": "migrate",
+        "label": "Migrate production",
+        "note": "Inside a new pod, after the rollout"
+      },
+      {
+        "id": "smoke",
+        "label": "Check the public address",
+        "note": "Once; a failure fails the job, nothing is undone"
+      }
+    ],
+    "now": [
+      {
+        "id": "build",
+        "label": "Build the image"
+      },
+      {
+        "id": "staging",
+        "label": "Deploy staging",
+        "note": "Migrates staging first, then lists pending production migrations",
+        "intent": "migrations"
+      },
+      {
+        "id": "migrate",
+        "label": "Migrate production",
+        "approval": true,
+        "note": "A one-off job before any new pod; skipped when nothing is pending",
+        "finding": "migrate-failure",
+        "intent": "migrations"
+      },
+      {
+        "id": "canary",
+        "label": "Canary",
+        "approval": true,
+        "note": "1 pod with the new version beside 4 old ones",
+        "finding": "first-release",
+        "intent": "staged"
+      },
+      {
+        "id": "gate",
+        "label": "Health gate",
+        "note": "10 checks, 30 s apart",
+        "intent": "staged",
+        "else": {
+          "label": "Rollback",
+          "note": "Installs the failing version on every pod",
+          "finding": "rollback-marker",
+          "intent": "staged"
+        }
+      },
+      {
+        "id": "deploy",
+        "label": "Full rollout",
+        "note": "The other 4 pods, only after the gate",
+        "intent": "staged"
+      }
+    ]
+  },
+  "system": {
+    "name": "shipyard",
+    "description": "The notes-api service and its delivery pipeline",
+    "people": [
+      {
+        "id": "developer",
+        "name": "Developer",
+        "description": "Opens pull requests, merges to main"
+      },
+      {
+        "id": "approver",
+        "name": "Release approver",
+        "description": "Approves migrations and production"
+      }
+    ],
+    "externals": [
+      {
+        "id": "github",
+        "name": "GitHub",
+        "description": "Pull requests, comments, approvals"
+      },
+      {
+        "id": "cluster",
+        "name": "Kubernetes cluster",
+        "description": "Staging, production, preview namespaces"
+      },
+      {
+        "id": "registry",
+        "name": "Image registry",
+        "description": "registry.example.test"
+      },
+      {
+        "id": "database",
+        "name": "Notes database",
+        "description": "Postgres for staging and production"
+      }
+    ],
+    "containers": [
+      {
+        "id": "workflows",
+        "name": "Delivery workflows",
+        "technology": "GitHub Actions",
+        "description": "CI, preview and deploy workflows, plus docs",
+        "components": [
+          {
+            "id": "ci-wf",
+            "name": "CI workflow",
+            "description": "Tests in 4 shards, then builds the image",
+            "before": "Compile check and all tests in one job",
+            "status": "changed",
+            "files": [
+              ".github/workflows/ci.yml"
+            ]
+          },
+          {
+            "id": "preview-wf",
+            "name": "Preview workflow",
+            "description": "Builds, deploys and removes PR previews",
+            "status": "added",
+            "files": [
+              ".github/workflows/preview.yml"
+            ]
+          },
+          {
+            "id": "deploy-wf",
+            "name": "Deploy workflow",
+            "description": "Build, staging, migrations, production",
+            "before": "Build, staging, production",
+            "status": "changed",
+            "files": [
+              ".github/workflows/deploy.yml"
+            ]
+          },
+          {
+            "id": "docs",
+            "name": "Docs",
+            "description": "Delivery guide and README",
+            "status": "changed",
+            "files": [
+              "docs/**",
+              "README.md"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "scripts",
+        "name": "Pipeline scripts",
+        "technology": "Python scripts",
+        "description": "What the workflows run: build, test, migrate, deploy",
+        "components": [
+          {
+            "id": "test-runner",
+            "name": "Test runner",
+            "description": "Runs all test files or one shard",
+            "before": "Runs all test files",
+            "status": "changed",
+            "files": [
+              "scripts/ci/run_tests.py",
+              "scripts/ci/tests/test_run_tests.py"
+            ]
+          },
+          {
+            "id": "splitter",
+            "name": "Test splitter",
+            "description": "Assigns test files to shards",
+            "status": "added",
+            "files": [
+              "scripts/ci/split_tests.py",
+              "scripts/ci/tests/test_split_tests.py"
+            ]
+          },
+          {
+            "id": "preview-script",
+            "name": "Preview script",
+            "description": "Plans, deploys and removes previews",
+            "status": "added",
+            "files": [
+              "scripts/ci/preview.py",
+              "scripts/ci/tests/test_preview.py"
+            ]
+          },
+          {
+            "id": "migrate-step",
+            "name": "Migration step",
+            "description": "Runs migrations as a one-off Job",
+            "status": "added",
+            "files": [
+              "scripts/ci/migrate.py",
+              "scripts/ci/tests/test_migrate_step.py"
+            ]
+          },
+          {
+            "id": "deploy-script",
+            "name": "Deploy script",
+            "description": "Canary, health gate, promote or rollback",
+            "before": "Helm upgrade, migrate in a pod, smoke test",
+            "status": "changed",
+            "files": [
+              "scripts/ci/deploy.py",
+              "scripts/ci/tests/test_deploy.py"
+            ]
+          },
+          {
+            "id": "build",
+            "name": "Build script",
+            "description": "Builds and pushes the image",
+            "status": "changed",
+            "files": [
+              "scripts/ci/build.py",
+              "scripts/ci/tests/test_build.py"
+            ]
+          },
+          {
+            "id": "shell",
+            "name": "Shell helper",
+            "description": "Runs or echoes commands, sets outputs",
+            "status": "changed",
+            "files": [
+              "scripts/ci/shell.py"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "chart",
+        "name": "Helm chart",
+        "technology": "Helm chart",
+        "description": "Kubernetes objects for every environment",
+        "components": [
+          {
+            "id": "workloads",
+            "name": "Workload templates",
+            "description": "Stable and canary Deployments, Services",
+            "before": "One Deployment, Service and Ingress",
+            "status": "changed",
+            "files": [
+              "deploy/chart/templates/deployment.yaml",
+              "deploy/chart/templates/service.yaml",
+              "deploy/chart/templates/ingress.yaml"
+            ]
+          },
+          {
+            "id": "job-template",
+            "name": "Migration Job template",
+            "description": "One-off Job that runs the migrator",
+            "status": "added",
+            "files": [
+              "deploy/chart/templates/migrate-job.yaml"
+            ]
+          },
+          {
+            "id": "values",
+            "name": "Chart values",
+            "description": "Defaults and preview settings",
+            "status": "changed",
+            "files": [
+              "deploy/chart/values.yaml",
+              "deploy/chart/values-preview.yaml"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "service",
+        "name": "notes-api service",
+        "technology": "Python WSGI service",
+        "description": "The HTTP service for notes",
+        "components": [
+          {
+            "id": "app",
+            "name": "Web app",
+            "description": "Serves notes and the health endpoint",
+            "status": "unchanged",
+            "files": []
+          },
+          {
+            "id": "migrator",
+            "name": "Migrator",
+            "description": "Applies or lists SQL migrations",
+            "status": "changed",
+            "files": [
+              "notes_api/migrate.py",
+              "tests/test_migrate.py"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "developer",
+        "to": "ci-wf",
+        "label": "pushes PRs to",
+        "status": "unchanged"
+      },
+      {
+        "from": "developer",
+        "to": "preview-wf",
+        "label": "opens and closes PRs",
+        "status": "added"
+      },
+      {
+        "from": "approver",
+        "to": "deploy-wf",
+        "label": "approves stages in",
+        "status": "unchanged"
+      },
+      {
+        "from": "ci-wf",
+        "to": "test-runner",
+        "label": "runs tests with",
+        "status": "unchanged"
+      },
+      {
+        "from": "test-runner",
+        "to": "splitter",
+        "label": "picks files with",
+        "status": "added"
+      },
+      {
+        "from": "preview-wf",
+        "to": "preview-script",
+        "label": "manages previews with",
+        "status": "added"
+      },
+      {
+        "from": "preview-wf",
+        "to": "build",
+        "label": "builds images with",
+        "status": "added"
+      },
+      {
+        "from": "preview-wf",
+        "to": "github",
+        "label": "comments on PRs in",
+        "status": "added"
+      },
+      {
+        "from": "deploy-wf",
+        "to": "build",
+        "label": "builds images with",
+        "status": "unchanged"
+      },
+      {
+        "from": "deploy-wf",
+        "to": "migrate-step",
+        "label": "migrates with",
+        "status": "added"
+      },
+      {
+        "from": "deploy-wf",
+        "to": "deploy-script",
+        "label": "deploys with",
+        "status": "unchanged"
+      },
+      {
+        "from": "build",
+        "to": "registry",
+        "label": "pushes images to",
+        "status": "unchanged"
+      },
+      {
+        "from": "preview-script",
+        "to": "workloads",
+        "label": "installs",
+        "status": "added"
+      },
+      {
+        "from": "deploy-script",
+        "to": "workloads",
+        "label": "installs",
+        "status": "unchanged"
+      },
+      {
+        "from": "deploy-script",
+        "to": "cluster",
+        "label": "upgrades, probes",
+        "status": "unchanged"
+      },
+      {
+        "from": "deploy-script",
+        "to": "app",
+        "label": "checks health of",
+        "status": "unchanged"
+      },
+      {
+        "from": "deploy-script",
+        "to": "migrator",
+        "label": "runs in a pod",
+        "status": "removed"
+      },
+      {
+        "from": "migrate-step",
+        "to": "job-template",
+        "label": "renders",
+        "status": "added"
+      },
+      {
+        "from": "migrate-step",
+        "to": "shell",
+        "label": "sets outputs with",
+        "status": "added"
+      },
+      {
+        "from": "job-template",
+        "to": "migrator",
+        "label": "starts",
+        "status": "added"
+      },
+      {
+        "from": "workloads",
+        "to": "values",
+        "label": "reads settings from",
+        "status": "unchanged"
+      },
+      {
+        "from": "migrator",
+        "to": "database",
+        "label": "changes schema of",
+        "status": "unchanged"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "rollback-marker",
+      "severity": "high",
+      "title": "Rollback re-installs the failing release on every pod",
+      "detail": "`staged_deploy` overwrites the release marker with the new tag (line 108) **before** the health gate runs. When the gate fails, `rollback()` (line 93) reads the marker again to find the version to restore, gets the new tag, and runs `helm upgrade` with `image.tag=<new>` and the canary off. The failing release that was on 1 pod is now on all 4, the marker records it as current, and the job prints \"rolled back\".\n\nThe test does not catch it because `FakeShell` answers every marker read with the same `v41`. Passing `previous` into `rollback()`, or writing the marker only after promotion, would fix it.",
+      "file": "scripts/ci/deploy.py",
+      "line": 108,
+      "verified": "Ran `staged_deploy(..., 'production', 'v42')` from the repo root with a fake shell that stores the ConfigMap value on `kubectl patch` and fails every canary probe (marker starts at `v41`). Output: `rolling back production to v42`; second `helm upgrade` had `image.tag=v42 canary.enabled=false`; marker after deploy: `v42`.",
+      "diagram": {
+        "type": "sequence",
+        "actors": [
+          "deploy-script",
+          "cluster"
+        ],
+        "steps": [
+          {
+            "from": "deploy-script",
+            "to": "cluster",
+            "text": "read marker",
+            "file": "scripts/ci/deploy.py",
+            "line": 100
+          },
+          {
+            "from": "cluster",
+            "to": "deploy-script",
+            "text": "v41 (kept as previous)",
+            "reply": true
+          },
+          {
+            "from": "deploy-script",
+            "to": "cluster",
+            "text": "write marker = v42",
+            "alert": true,
+            "file": "scripts/ci/deploy.py",
+            "line": 108
+          },
+          {
+            "from": "deploy-script",
+            "to": "cluster",
+            "text": "canary v42 beside 4 × v41",
+            "file": "scripts/ci/deploy.py",
+            "line": 110
+          },
+          {
+            "at": "deploy-script",
+            "text": "health gate fails",
+            "changes": [
+              "deploy-gate"
+            ]
+          },
+          {
+            "from": "deploy-script",
+            "to": "cluster",
+            "text": "read marker for rollback",
+            "file": "scripts/ci/deploy.py",
+            "line": 93
+          },
+          {
+            "from": "cluster",
+            "to": "deploy-script",
+            "text": "v42",
+            "reply": true,
+            "alert": true
+          },
+          {
+            "from": "deploy-script",
+            "to": "cluster",
+            "text": "all 4 stable pods → v42",
+            "alert": true,
+            "finding": "rollback-marker",
+            "changes": [
+              "deploy-staged"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "preview-leak",
+      "severity": "medium",
+      "title": "Previews of PRs closed without merging are never removed",
+      "detail": "`plan_action` returns `teardown` only for `closed` with `merged: true`; a PR closed without merging falls through to `skip`, and the workflow then does nothing. Its Helm release, namespace `notes-pr-<N>` and pod keep running (and stay reachable at their preview address) indefinitely. Abandoned PRs are exactly the ones nobody revisits. Tearing down on every `closed` would fix it.",
+      "file": "scripts/ci/preview.py",
+      "line": 35,
+      "verified": "`GITHUB_EVENT_PATH=<event> DRY_RUN=1 python3 -m scripts.ci.preview plan` printed `action=deploy` for `opened`, `action=teardown` for closed+merged and `action=skip` for closed with `merged: false`."
+    },
+    {
+      "id": "shard-drop",
+      "severity": "medium",
+      "title": "The shard split silently drops test files",
+      "detail": "`shard_files` gives every shard `round(n / total)` files and never assigns the remainder. With the repo's 9 test files and the 4 CI shards, `round(2.25) = 2`, so the shards cover 8 files and `tests/test_store.py` (4 tests of the note store) runs in no CI job. CI stays green. The same happens for 10 files / 4 shards and 5 files / 2 shards; it disappears for 7 or 11 files, so the gap moves as tests are added. Using `ordered[index - 1::total]` or `math.ceil` would cover every file.",
+      "file": "scripts/ci/split_tests.py",
+      "line": 25,
+      "verified": "On the branch, `python3 -m scripts.ci.run_tests --shard N/4` for N = 1..4 ran 2+2+2+2 files (34 tests); a plain `run_tests` ran 9 files (38 tests). A script over `shard_files` reported `tests/test_store.py` missing for 2 and 4 shards, and 8 of 10 / 8 of 9 / 4 of 5 synthetic files covered."
+    },
+    {
+      "id": "first-release",
+      "severity": "medium",
+      "title": "The first release after this change skips the canary and the gate",
+      "detail": "Production has no `notes-api-release` ConfigMap today, and nothing in the change creates one beforehand. On the first run, `read_release_marker` returns `None` and `staged_deploy` does a plain rolling update to the new tag with no canary and no health gate, then creates the marker. The same happens if the ConfigMap is ever deleted. No test covers this path.",
+      "file": "scripts/ci/deploy.py",
+      "line": 101,
+      "verified": "`DRY_RUN=1 python3 -m scripts.ci.deploy --env production --tag v42` (empty marker) printed `no release recorded in production; deploying v42 without a canary`, one `helm upgrade` with `image.tag=v42`, and exited 0."
+    },
+    {
+      "id": "migrate-failure",
+      "severity": "low",
+      "title": "A failed migration hangs 10 minutes, then its log is deleted",
+      "detail": "`kubectl wait --for=condition=complete` does not return when the Job fails (with `backoffLimit: 0` it is `Failed`, never `Complete`), so the step waits out the 10-minute timeout. The `finally` block then deletes the Job and its pod before the log is read, so the job output shows only the timeout. Waiting for `condition=failed` as well, and printing logs before deleting, would help.",
+      "file": "scripts/ci/migrate.py",
+      "line": 37
+    },
+    {
+      "id": "gate-untested",
+      "severity": "low",
+      "title": "The gate's restart check and failure tolerance are untested",
+      "detail": "The tests' fake returns an empty pod list for the restart query, so `sum(...)` is always 0, and no test has exactly one failed probe. A typo in the jsonpath or the selector would leave the gate blind to crash-looping canaries without any test failing.",
+      "file": "scripts/ci/deploy.py",
+      "line": 85
+    },
+    {
+      "id": "compile-check",
+      "severity": "low",
+      "title": "CI no longer compiles modules that no test imports",
+      "detail": "The `Compile check` step was removed with the move to shards. `notes_api/server.py` (the container's entry point) is imported by no test, and the image job does not compile Python, so a syntax error there now passes CI and only fails when the pod starts.",
+      "file": ".github/workflows/ci.yml",
+      "line": 24,
+      "verified": "`grep -rn server tests scripts/ci/tests | grep -i import` finds no import of `notes_api.server`."
+    },
+    {
+      "id": "plan-credentials",
+      "severity": "low",
+      "title": "The production migration plan runs with staging's credentials",
+      "detail": "The `List pending production migrations` step sits in the `deploy-staging` job (environment `staging`) and uses that job's `KUBECONFIG_B64`, but targets the production namespace `notes`. If the two environments have separate clusters or credentials, the plan reads the wrong database or fails. Worth confirming how the secrets are scoped.",
+      "file": ".github/workflows/deploy.yml",
+      "line": 53
+    }
+  ]
+}

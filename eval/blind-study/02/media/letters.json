@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "letters",
+  "command": "python3 /tmp/cm-blind-a/jq-probe.py letters",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:58:19.938Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 40,
+    "output": "\"áZ日本a😀@\" -> [\"áz日本a😀@\",\"áZ日本A😀@\"]",
+    "lines": 1,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 30,
+    "output": "\"áZ日本a😀@\" -> [\"áz日本a😀@\",\"áZ日本A😀@\"]",
+    "lines": 1,
+    "cut": 0
+  }
+}

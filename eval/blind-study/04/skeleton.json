@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "repo": "itsdangerous",
+  "root": "/tmp/cm-blind-b/itsdangerous",
+  "base": "c294b2fb47^",
+  "head": "c294b2fb47",
+  "branch": "",
+  "baseSha": "91952b90cd5c9e8b36f20a2bf05e0496e55c13c3",
+  "headSha": "c294b2fb47447d83be02470525c9c6292ce5fd74",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T21:56:01.487Z",
+  "commits": [
+    {
+      "sha": "c294b2f",
+      "subject": "fix pyright findings"
+    }
+  ],
+  "files": [
+    {
+      "path": "src/itsdangerous/timed.py",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 2,
+      "hunks": [
+        {
+          "ref": "src/itsdangerous/timed.py#1",
+          "lines": [
+            54,
+            60
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "class TimestampSigner(Signer):"
+        },
+        {
+          "ref": "src/itsdangerous/timed.py#2",
+          "lines": [
+            172,
+            178
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "class TimedSerializer(Serializer[_TSerialized]):"
+        }
+      ]
+    }
+  ]
+}

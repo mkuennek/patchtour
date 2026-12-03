@@ -1,0 +1,6 @@
+Project: https://github.com/coleifer/sqlite-web
+Base: 7750f79578e6a00549a013d44f0ed28bb600a761
+Head: b45fcac59df62174bb468e996b3a45190bd8b4da
+Complexity: cross-layer, three goals across browser state, file transfer, Flask routes and presentation
+6 files, +159 / -19
+Evidence: Chromium with disposable SQLite database, real local storage and file transfer. Flask client for route fallback. Screen sizes 1280 and 390. Repeat from either upstream checkout with python /absolute/path/to/probe.py navigate (or transfer, fallback, menus OUTPUT_DIRECTORY). Requires Flask, Peewee >=4, Pygments, Playwright and chromium on PATH.

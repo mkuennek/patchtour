@@ -1,0 +1,31 @@
+{
+  "kind": "run",
+  "id": "fallback",
+  "command": "/tmp/cm-blind-c/env11/bin/python /tmp/cm-blind-c/bookmarks.py fallback",
+  "cwd": null,
+  "env": {
+    "PLAYWRIGHT_NODEJS_PATH": "/home/admin/.local/share/mise/installs/node/24.22.0/bin/node",
+    "LD_LIBRARY_PATH": "/nix/store/myhwfdgqm39yms5clinafii9i1nmq43h-gcc-16.2.0-lib/lib"
+  },
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T22:01:13.069Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 746,
+    "output": "query present: False status: 404 redirect: None final status: 404 SQL present: False\nquery present: True status: 404 redirect: None final status: 404 SQL present: False",
+    "lines": 2,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 782,
+    "output": "query present: False status: 404 redirect: None final status: 404 SQL present: False\nquery present: True status: 302 redirect: /query/?sql=SELECT+1+AS+one final status: 200 SQL present: True",
+    "lines": 2,
+    "cut": 0
+  }
+}

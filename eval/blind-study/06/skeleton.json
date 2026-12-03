@@ -1,0 +1,160 @@
+{
+  "version": 1,
+  "repo": "jinja",
+  "root": "/tmp/cm-blind-b/jinja",
+  "base": "ee832194cd^",
+  "head": "ee832194cd",
+  "branch": "",
+  "baseSha": "1d55cddbb28e433779511f28f13a2d8c4ec45826",
+  "headSha": "ee832194cd9f55f75e5a51359b709d535efe957f",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T21:56:01.507Z",
+  "commits": [
+    {
+      "sha": "ee83219",
+      "subject": "Add support for namespaces in tuple assignment"
+    }
+  ],
+  "files": [
+    {
+      "path": "CHANGES.rst",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "CHANGES.rst#1",
+          "lines": [
+            43,
+            50
+          ],
+          "additions": 2,
+          "deletions": 0,
+          "context": "Unreleased"
+        }
+      ]
+    },
+    {
+      "path": "docs/templates.rst",
+      "status": "modified",
+      "additions": 3,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "docs/templates.rst#1",
+          "lines": [
+            1678,
+            1686
+          ],
+          "additions": 3,
+          "deletions": 0,
+          "context": "The following functions are available in the global scope by default:"
+        }
+      ]
+    },
+    {
+      "path": "src/jinja2/compiler.py",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 7,
+      "hunks": [
+        {
+          "ref": "src/jinja2/compiler.py#1",
+          "lines": [
+            1581,
+            1602
+          ],
+          "additions": 16,
+          "deletions": 0,
+          "context": "class CodeGenerator(NodeVisitor):"
+        },
+        {
+          "ref": "src/jinja2/compiler.py#2",
+          "lines": [
+            1657,
+            1662
+          ],
+          "additions": 0,
+          "deletions": 7,
+          "context": "class CodeGenerator(NodeVisitor):"
+        }
+      ]
+    },
+    {
+      "path": "src/jinja2/parser.py",
+      "status": "modified",
+      "additions": 17,
+      "deletions": 13,
+      "hunks": [
+        {
+          "ref": "src/jinja2/parser.py#1",
+          "lines": [
+            487,
+            504
+          ],
+          "additions": 5,
+          "deletions": 8,
+          "context": "class Parser:"
+        },
+        {
+          "ref": "src/jinja2/parser.py#2",
+          "lines": [
+            640,
+            646
+          ],
+          "additions": 1,
+          "deletions": 1,
+          "context": "class Parser:"
+        },
+        {
+          "ref": "src/jinja2/parser.py#3",
+          "lines": [
+            648,
+            658
+          ],
+          "additions": 5,
+          "deletions": 0,
+          "context": "class Parser:"
+        },
+        {
+          "ref": "src/jinja2/parser.py#4",
+          "lines": [
+            685,
+            691
+          ],
+          "additions": 1,
+          "deletions": 0,
+          "context": "class Parser:"
+        },
+        {
+          "ref": "src/jinja2/parser.py#5",
+          "lines": [
+            707,
+            720
+          ],
+          "additions": 5,
+          "deletions": 4,
+          "context": "class Parser:"
+        }
+      ]
+    },
+    {
+      "path": "tests/test_core_tags.py",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "tests/test_core_tags.py#1",
+          "lines": [
+            538,
+            551
+          ],
+          "additions": 8,
+          "deletions": 0,
+          "context": "class TestSet:"
+        }
+      ]
+    }
+  ]
+}

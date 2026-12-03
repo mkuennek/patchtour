@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "types",
+  "command": "python3 /tmp/cm-blind-a/jq-probe.py types",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:58:20.242Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 50,
+    "output": "null -> [\"explode input must be a string\",\"explode input must be a string\"]\n[\"A\"] -> [\"explode input must be a string\",\"explode input must be a string\"]",
+    "lines": 2,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 49,
+    "output": "null -> [\"ascii_downcase input must be a string\",\"ascii_upcase input must be a string\"]\n[\"A\"] -> [\"ascii_downcase input must be a string\",\"ascii_upcase input must be a string\"]",
+    "lines": 2,
+    "cut": 0
+  }
+}

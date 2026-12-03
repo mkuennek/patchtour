@@ -1,0 +1,31 @@
+{
+  "kind": "run",
+  "id": "filters",
+  "command": "/nix/store/1p2fja7y7dy76d7jbkrc51wrlssdz6zf-python3.14-pytest-9.1.1/bin/pytest -q --disable-warnings tests/test_compliance.py",
+  "cwd": null,
+  "env": {
+    "PYTHONPATH": ".",
+    "JMESPATH_TEST": "tests/compliance/filters.json"
+  },
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:58:36.091Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 188,
+    "output": "........................................................................ [ 97%]\n.s                                                                       [100%]\n73 passed, 1 skipped, 2 warnings in 0.05s",
+    "lines": 3,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 204,
+    "output": "........................................................................ [ 88%]\n........s                                                                [100%]\n80 passed, 1 skipped, 2 warnings in 0.05s",
+    "lines": 3,
+    "cut": 0
+  }
+}

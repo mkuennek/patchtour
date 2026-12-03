@@ -1,0 +1,317 @@
+
+===== summary-desktop =====
+changemap
+Summary
+Architecture
+Review
+Comments
+Queued work keeps its place and reports its priority
+
+A task queue rejects unusable priorities, keeps equally urgent work in order and reports a task’s updated priority when it starts.
+
+Start the review →
+
+4 goals · 1 problem to check
+
+What this change does
+goal
+1
+Reject unusable priorities when a task is added
+→
+BEFORE
+A nonnumeric value or an undefined arithmetic result could enter the queue.
+NOW
+The queue rejects invalid priorities before adding work. Both infinities and the default are allowed.
+goal
+2
+Keep the arrival order of tasks tied for first place
+→
+BEFORE
+Adding another task with infinite priority could move it ahead of earlier peers.
+NOW
+Equal highest priorities keep their arrival order, even across a lower-priority entry.
+goal
+3
+Keep a waiting task in place when its priority stays the same
+→
+BEFORE
+Reapplying a task’s current priority could send it behind equal-priority peers.
+NOW
+Writing the same priority leaves its place intact.
+goal
+4
+Report the priority in effect when a task starts
+1 problem
+→
+BEFORE
+A task whose priority changed while waiting still reported its initial value once running.
+NOW
+With a unique task identifier, running work reports the priority set while it waited.
+What it does not do (2)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== summary-mobile =====
+changemap
+Summary
+Architecture
+Review
+Queued work keeps its place and reports its priority
+
+A task queue rejects unusable priorities, keeps equally urgent work in order and reports a task’s updated priority when it starts.
+
+Start the review →
+
+4 goals · 1 problem to check
+
+What this change does
+goal
+1
+Reject unusable priorities when a task is added
+→
+BEFORE
+A nonnumeric value or an undefined arithmetic result could enter the queue.
+NOW
+The queue rejects invalid priorities before adding work. Both infinities and the default are allowed.
+goal
+2
+Keep the arrival order of tasks tied for first place
+→
+BEFORE
+Adding another task with infinite priority could move it ahead of earlier peers.
+NOW
+Equal highest priorities keep their arrival order, even across a lower-priority entry.
+goal
+3
+Keep a waiting task in place when its priority stays the same
+→
+BEFORE
+Reapplying a task’s current priority could send it behind equal-priority peers.
+NOW
+Writing the same priority leaves its place intact.
+goal
+4
+Report the priority in effect when a task starts
+1 problem
+→
+BEFORE
+A task whose priority changed while waiting still reported its initial value once running.
+NOW
+With a unique task identifier, running work reports the priority set while it waited.
+What it does not do (2)
+
+A coding agent wrote this change and this explanation of it. No second AI agent has checked its claims yet.
+
+Comment on the change
+
+===== goal-1 =====
+Queued work keeps its place and reports its priority
+Summary
+Architecture
+Review
+Goal 1 of 4
+Contents
+Comments
+
+Goal 1 of 4
+
+Reject unusable priorities when a task is added
+Before
+A nonnumeric value or an undefined arithmetic result could enter the queue.
+Now
+The queue rejects invalid priorities before adding work. Both infinities and the default are allowed.
+IN PRACTICE
+Submit tasks with NaN, the text “1”, or a valid extreme priority
+NaN and text reject before the task runs. Positive and negative infinity still run.
+
+No problems found in this goal
+
+Compare before & after (1 case)
+Inspect the code
+2 changes across 4 files
+→
+Looks good
+Comment
+Submit a mix of valid and invalid priorities
+Before
+
+number NaN ran
+
+string 1 ran
+
+Now
+
+number NaN TypeError
+
+string 1 TypeError
+
+Show what was printed
+←
+Summary
+Next: Goal 2 →
+
+===== goal-2 =====
+Queued work keeps its place and reports its priority
+Summary
+Architecture
+Review
+Goal 2 of 4
+Contents
+Comments
+
+Goal 2 of 4
+
+Keep the arrival order of tasks tied for first place
+Before
+Adding another task with infinite priority could move it ahead of earlier peers.
+Now
+Equal highest priorities keep their arrival order, even across a lower-priority entry.
+IN PRACTICE
+Add three highest-priority jobs interspersed with lower priorities
+The three start first in arrival order, then the ordinary job, then the lowest-priority job.
+
+No problems found in this goal
+
+Compare before & after (1 case)
+Inspect the code
+2 changes across 3 files
+→
+Looks good
+Comment
+Insert three jobs at the highest priority
+Before
+
+third, second, first, normal, last
+
+Now
+
+first, second, third, normal, last
+
+←
+Goal 1
+Next: Goal 3 →
+
+===== goal-3 =====
+Queued work keeps its place and reports its priority
+Summary
+Architecture
+Review
+Goal 3 of 4
+Contents
+Comments
+
+Goal 3 of 4
+
+Keep a waiting task in place when its priority stays the same
+Before
+Reapplying a task’s current priority could send it behind equal-priority peers.
+Now
+Writing the same priority leaves its place intact.
+IN PRACTICE
+Reapply priority 1 to the first of three waiting tasks with priority 1
+The tasks start in their original order.
+
+No problems found in this goal
+
+Compare before & after (1 case)
+Inspect the code
+2 changes across 2 files
+→
+Looks good
+Comment
+Reapply the first job’s priority
+Before
+
+two, three, one
+
+Now
+
+one, two, three
+
+←
+Goal 2
+Next: Goal 4 →
+
+===== goal-4 =====
+Queued work keeps its place and reports its priority
+Summary
+Architecture
+Review
+Goal 4 of 4
+Contents
+Comments
+
+Goal 4 of 4
+
+Report the priority in effect when a task starts
+Before
+A task whose priority changed while waiting still reported its initial value once running.
+Now
+With a unique task identifier, running work reports the priority set while it waited.
+IN PRACTICE
+Raise a waiting task’s priority from 1 to 5 and read it while running
+It reports 5.
+A problem in this goal
+Low
+Sharing an identifier can label the wrong task
+Open →
+Compare before & after (1 case)
+Inspect the code
+3 changes across 2 files
+→
+Looks good
+Comment
+Raise one waiting task from 1 to 5
+Before
+
+running priority 1
+
+Now
+
+running priority 5
+
+←
+Goal 3
+Back to the summary
+Finish review…
+
+===== finding-1 =====
+Queued work keeps its place and reports its priority
+Summary
+Architecture
+Review
+Goal 4 · Problem
+Contents
+Comments
+
+←Goal 4:Report the priority in effect when a task starts
+
+Low
+Sharing an identifier can label the wrong task
+
+When two tasks share a name, one can report the new priority even though the other moved in the schedule.
+
+Ask the agent to fix this
+Not a problem
+Comment
+How do we know this?
+What was it like before? (1 case)
+See where this happens in the code
+Opens the code right where the problem is
+→
+Reuse a task identifier
+Before
+
+first submitted 1
+
+Now
+
+first submitted 3
+
+Show what was printed
+←
+Goal 4
+Back to the summary
+Finish review…

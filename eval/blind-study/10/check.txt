@@ -1,0 +1,6 @@
+warning  title: is 62 characters; name the change in under 60, "why" says the rest
+warning  limits[1]: is 203 characters; use at most 130
+ok: 2 intents, 2 changes, 2 components, 0 findings, 3 tour stops; 0 error(s), 2 warning(s)
+Second reader (findings): 0 confirmed, 0 disputed, 0 unclear, 0 stale, 0 unchecked
+Second reader (rows): 0 confirmed, 0 disputed, 0 unclear, 0 stale, 4 unchecked
+Live recipe: not registered

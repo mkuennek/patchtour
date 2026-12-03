@@ -1,0 +1,186 @@
+{
+  "version": 1,
+  "repo": "sqlite-web",
+  "root": "/tmp/cm-blind-c/sqlite-web",
+  "base": "b45fcac^",
+  "head": "b45fcac",
+  "branch": "",
+  "baseSha": "7750f79578e6a00549a013d44f0ed28bb600a761",
+  "headSha": "b45fcac59df62174bb468e996b3a45190bd8b4da",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T22:00:01.851Z",
+  "commits": [
+    {
+      "sha": "b45fcac",
+      "subject": "Cleanup bookmarks, add import/export."
+    }
+  ],
+  "files": [
+    {
+      "path": "sqlite_web/sqlite_web.py",
+      "status": "modified",
+      "additions": 6,
+      "deletions": 1,
+      "hunks": [
+        {
+          "ref": "sqlite_web/sqlite_web.py#1",
+          "lines": [
+            1303,
+            1315
+          ],
+          "additions": 6,
+          "deletions": 1,
+          "context": "def table_row_detail(table, pk):"
+        }
+      ]
+    },
+    {
+      "path": "sqlite_web/static/css/sqlbrowse.css",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "sqlite_web/static/css/sqlbrowse.css#1",
+          "lines": [
+            36,
+            62
+          ],
+          "additions": 18,
+          "deletions": 0,
+          "context": "nav.primary-nav {"
+        }
+      ]
+    },
+    {
+      "path": "sqlite_web/static/js/app.js",
+      "status": "modified",
+      "additions": 113,
+      "deletions": 17,
+      "hunks": [
+        {
+          "ref": "sqlite_web/static/js/app.js#1",
+          "lines": [
+            208,
+            221
+          ],
+          "additions": 8,
+          "deletions": 1,
+          "context": "App = window.App || {};"
+        },
+        {
+          "ref": "sqlite_web/static/js/app.js#2",
+          "lines": [
+            225,
+            239
+          ],
+          "additions": 3,
+          "deletions": 4,
+          "context": "App = window.App || {};"
+        },
+        {
+          "ref": "sqlite_web/static/js/app.js#3",
+          "lines": [
+            259,
+            302
+          ],
+          "additions": 26,
+          "deletions": 5,
+          "context": "App = window.App || {};"
+        },
+        {
+          "ref": "sqlite_web/static/js/app.js#4",
+          "lines": [
+            308,
+            366
+          ],
+          "additions": 50,
+          "deletions": 3,
+          "context": "App = window.App || {};"
+        },
+        {
+          "ref": "sqlite_web/static/js/app.js#5",
+          "lines": [
+            370,
+            401
+          ],
+          "additions": 9,
+          "deletions": 4,
+          "context": "App = window.App || {};"
+        },
+        {
+          "ref": "sqlite_web/static/js/app.js#6",
+          "lines": [
+            404,
+            426
+          ],
+          "additions": 17,
+          "deletions": 0,
+          "context": "App = window.App || {};"
+        }
+      ]
+    },
+    {
+      "path": "sqlite_web/templates/query_form.html",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "sqlite_web/templates/query_form.html#1",
+          "lines": [
+            32,
+            38
+          ],
+          "additions": 1,
+          "deletions": 0
+        }
+      ]
+    },
+    {
+      "path": "sqlite_web/templates/query_scripts.html",
+      "status": "modified",
+      "additions": 5,
+      "deletions": 1,
+      "hunks": [
+        {
+          "ref": "sqlite_web/templates/query_scripts.html#1",
+          "lines": [
+            6,
+            15
+          ],
+          "additions": 5,
+          "deletions": 1
+        }
+      ]
+    },
+    {
+      "path": "tests.py",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "tests.py#1",
+          "lines": [
+            872,
+            879
+          ],
+          "additions": 2,
+          "deletions": 0,
+          "context": "class TestQueryTemplates(BaseAppTestCase):"
+        },
+        {
+          "ref": "tests.py#2",
+          "lines": [
+            889,
+            908
+          ],
+          "additions": 14,
+          "deletions": 0,
+          "context": "class TestQueryTemplates(BaseAppTestCase):"
+        }
+      ]
+    }
+  ]
+}

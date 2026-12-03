@@ -1,0 +1,122 @@
+{
+  "title": "Keep a deprecated command’s help in the author’s words",
+  "why": "An application can supply its own help text. Marking a command as obsolete used to give Click a second opportunity to translate that text.",
+  "intents": [
+    {
+      "id": "help",
+      "title": "Keep the author’s wording in both help views",
+      "before": "Marking a command as deprecated also sent its description through Click’s translator.",
+      "after": "Click keeps the supplied description, translates the warning label and appends any given reason.",
+      "changes": [
+        {
+          "id": "format",
+          "title": "Build both versions of help from the supplied description",
+          "note": "The long help and the short listing both append the translated label to the description directly.",
+          "refs": [
+            "src/click/core.py"
+          ]
+        },
+        {
+          "id": "check",
+          "title": "Exercise the command and its parent",
+          "note": "A stand-in translator would turn all lower-case help into capitals if either view sent it through translation.",
+          "refs": [
+            "tests/test_commands.py"
+          ]
+        },
+        {
+          "id": "record",
+          "title": "Record the translation boundary",
+          "note": "The release note aligns command help with the treatment of option and argument descriptions.",
+          "refs": [
+            "CHANGES.md"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Open help for a deprecated command",
+          "before": "The translator could replace the description.",
+          "after": "The supplied description appears beside the translated warning.",
+          "tested": "yes",
+          "test": "test_deprecated_help_text_is_not_translated",
+          "seen": "help"
+        },
+        {
+          "when": "List deprecated commands in the parent’s help",
+          "before": "The translator could also replace the short description.",
+          "after": "The short description keeps its original wording.",
+          "tested": "yes",
+          "test": "test_deprecated_help_text_is_not_translated",
+          "seen": "help"
+        }
+      ],
+      "show": "help"
+    }
+  ],
+  "limits": [
+    "The change targets help display for deprecated commands. A separate warning at invocation is outside its scope."
+  ],
+  "system": {
+    "name": "click",
+    "description": "Builds command-line applications in Python.",
+    "people": [
+      {
+        "id": "user",
+        "name": "Person reading command help",
+        "description": "Person reading command help"
+      }
+    ],
+    "externals": [],
+    "containers": [
+      {
+        "id": "app",
+        "name": "click",
+        "technology": "Python",
+        "description": "Builds command-line applications in Python.",
+        "components": [
+          {
+            "id": "formatter",
+            "name": "Command help",
+            "description": "Builds the long and short forms of help for commands.",
+            "status": "changed",
+            "files": [
+              "src/click/core.py",
+              "tests/test_commands.py"
+            ]
+          },
+          {
+            "id": "history",
+            "name": "Release notes",
+            "description": "Records changes to help output.",
+            "status": "changed",
+            "files": [
+              "CHANGES.md"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "user",
+        "to": "formatter",
+        "label": "asks for help",
+        "status": "unchanged"
+      }
+    ]
+  },
+  "findings": [],
+  "tour": [
+    {
+      "id": "help",
+      "title": "Open both help views with a stand-in translator",
+      "intent": "help",
+      "run": "help",
+      "say": "The stand-in translates the warning to OLD on both sides. Only the earlier version replaces “sub help” with “application translation”.",
+      "changes": [
+        "format"
+      ]
+    }
+  ]
+}

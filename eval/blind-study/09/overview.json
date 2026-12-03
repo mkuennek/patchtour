@@ -1,0 +1,27 @@
+{
+  "title": "Queued work keeps its place and reports its priority",
+  "lead": "A task queue rejects unusable priorities, keeps equally urgent work in order and reports a task’s updated priority when it starts.",
+  "goals": [
+    {
+      "title": "Reject unusable priorities when a task is added",
+      "before": "A nonnumeric value or an undefined arithmetic result could enter the queue.",
+      "after": "The queue rejects invalid priorities before adding work. Both infinities and the default are allowed."
+    },
+    {
+      "title": "Keep the arrival order of tasks tied for first place",
+      "before": "Adding another task with infinite priority could move it ahead of earlier peers.",
+      "after": "Equal highest priorities keep their arrival order, even across a lower-priority entry."
+    },
+    {
+      "title": "Keep a waiting task in place when its priority stays the same",
+      "before": "Reapplying a task’s current priority could send it behind equal-priority peers.",
+      "after": "Writing the same priority leaves its place intact."
+    },
+    {
+      "title": "Report the priority in effect when a task starts",
+      "before": "A task whose priority changed while waiting still reported its initial value once running.",
+      "after": "With a unique task identifier, running work reports the priority set while it waited."
+    }
+  ],
+  "problems": 1
+}

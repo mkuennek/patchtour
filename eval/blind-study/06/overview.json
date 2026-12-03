@@ -1,0 +1,12 @@
+{
+  "title": "Set several namespace fields in one template statement",
+  "lead": "A namespace holds values a template can update. Authors can now unpack several values into its fields with one assignment.",
+  "goals": [
+    {
+      "title": "Update namespace fields together",
+      "before": "Assigning two namespace fields together stopped at the comma with a syntax error.",
+      "after": "The same statement updates both fields. Two other forms of assignment now accept inputs they rejected."
+    }
+  ],
+  "problems": 2
+}

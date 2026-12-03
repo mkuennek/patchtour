@@ -1,0 +1,5 @@
+warning  intents[0].behaviour: has 6 rows; keep the 1-5 a reviewer must know, most important first
+ok: 1 intents + housekeeping, 10 changes, 3 components, 0 findings, 3 tour stops; 0 error(s), 1 warning(s)
+Second reader (findings): 0 confirmed, 0 disputed, 0 unclear, 0 stale, 0 unchecked
+Second reader (rows): 0 confirmed, 0 disputed, 0 unclear, 0 stale, 6 unchecked
+Live recipe: not registered

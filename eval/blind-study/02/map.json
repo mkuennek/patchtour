@@ -1,0 +1,189 @@
+{
+  "title": "Change letter case directly in the text",
+  "why": "The two letter-case filters now process text inside the native engine. A caller passing the wrong type gets an error that identifies the filter they called.",
+  "intents": [
+    {
+      "id": "case",
+      "title": "Convert English letters directly in the string",
+      "before": "Both filters expanded text into character numbers, mapped them and rebuilt the string.",
+      "after": "The same filters copy bytes directly, changing only the 26 letters in the requested direction.",
+      "changes": [
+        {
+          "id": "move",
+          "title": "Move both filters into the native filter table",
+          "note": "The two jq definitions are removed and their existing public names resolve to C functions.",
+          "refs": [
+            "src/builtin.jq",
+            "src/builtin.c:2048-2049"
+          ]
+        },
+        {
+          "id": "bytes",
+          "title": "Copy by length and change just one letter range",
+          "note": "The copy flips one bit only inside the chosen range, preserves embedded zero bytes and rejects non-strings with the relevant filter name.",
+          "refs": [
+            "src/builtin.c:1358-1387"
+          ]
+        },
+        {
+          "id": "examples",
+          "title": "Exercise the character boundary and error messages",
+          "note": "The examples cover adjacent punctuation, digits, non-English characters, empty strings, embedded zeros and non-string values.",
+          "refs": [
+            "tests/jq.test"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Convert mixed Latin and Japanese text",
+          "before": "Only the plain English letters change case.",
+          "after": "The same letters change case. Accents, emoji and punctuation are preserved.",
+          "tested": "yes",
+          "test": "tests/jq.test: mixed alphabet example",
+          "seen": "letters"
+        },
+        {
+          "when": "A string is empty or contains an embedded zero",
+          "before": "The empty string and the zero survive conversion.",
+          "after": "The same result is produced, including letters following the zero.",
+          "tested": "yes",
+          "test": "tests/jq.test: empty and embedded NUL",
+          "seen": "nul"
+        },
+        {
+          "when": "A filter receives null or an array",
+          "before": "Both errors name the intermediate explode operation.",
+          "after": "The error names the requested uppercase or lowercase filter and requires a string.",
+          "tested": "yes",
+          "test": "tests/jq.test: caught type errors",
+          "seen": "types"
+        }
+      ],
+      "show": "letters",
+      "picture": {
+        "type": "sequence",
+        "caption": "The requested filter handles the value in one native operation.",
+        "actors": [
+          "user",
+          "native"
+        ],
+        "steps": [
+          {
+            "from": "user",
+            "to": "native",
+            "text": "Ask for uppercase or lowercase",
+            "changes": [
+              "move"
+            ]
+          },
+          {
+            "at": "native",
+            "text": "Check that input is text",
+            "changes": [
+              "bytes"
+            ]
+          },
+          {
+            "at": "native",
+            "text": "Copy bytes, flipping selected letters",
+            "changes": [
+              "bytes"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "limits": [
+    "The filters cover ASCII letters. No speed or memory benchmark accompanies this change."
+  ],
+  "system": {
+    "name": "jq",
+    "description": "Transforms JSON values using small filter programs.",
+    "people": [
+      {
+        "id": "user",
+        "name": "Author of a JSON filter",
+        "description": "Author of a JSON filter"
+      }
+    ],
+    "externals": [],
+    "containers": [
+      {
+        "id": "app",
+        "name": "jq",
+        "technology": "C and jq",
+        "description": "Transforms JSON values using small filter programs.",
+        "components": [
+          {
+            "id": "native",
+            "name": "Native filters",
+            "description": "Implements the two conversions as length-aware byte copies.",
+            "status": "changed",
+            "files": [
+              "src/builtin.c",
+              "tests/jq.test"
+            ]
+          },
+          {
+            "id": "library",
+            "name": "Filter library",
+            "description": "Holds filters written in jq itself.",
+            "status": "changed",
+            "files": [
+              "src/builtin.jq"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "user",
+        "to": "native",
+        "label": "calls the case filters",
+        "status": "added"
+      },
+      {
+        "from": "user",
+        "to": "library",
+        "label": "calls the case filters",
+        "status": "removed"
+      }
+    ]
+  },
+  "findings": [],
+  "tour": [
+    {
+      "id": "letters",
+      "title": "Change letters in mixed text",
+      "intent": "case",
+      "run": "letters",
+      "say": "Observe which letters change and which accented characters and symbols survive. The output agrees on both sides.",
+      "changes": [
+        "bytes"
+      ]
+    },
+    {
+      "id": "nul",
+      "title": "Inspect empty strings and embedded zeros",
+      "intent": "case",
+      "run": "nul",
+      "say": "The letter after the embedded zero changes case too. An empty string stays empty.",
+      "changes": [
+        "bytes"
+      ]
+    },
+    {
+      "id": "types",
+      "title": "Try values that are not text",
+      "intent": "case",
+      "run": "types",
+      "say": "Both filters reject null and an array. Read which operation each error names.",
+      "changes": [
+        "bytes"
+      ]
+    }
+  ]
+}

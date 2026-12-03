@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "repo": "jq",
+  "root": "/tmp/cm-blind-a/jq",
+  "base": "864d769^",
+  "head": "864d769",
+  "branch": "",
+  "baseSha": "bd56a745624a5246fac7fe80d11a9cd6fb361ddb",
+  "headSha": "864d769d888e49621849c8ad616d794f099e713f",
+  "includesWorktree": false,
+  "createdAt": "2026-12-01T21:55:34.184Z",
+  "commits": [
+    {
+      "sha": "864d769",
+      "subject": "Implement ascii_downcase and ascii_upcase in C (#3689)"
+    }
+  ],
+  "files": [
+    {
+      "path": "src/builtin.c",
+      "status": "modified",
+      "additions": 32,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "src/builtin.c#1",
+          "lines": [
+            1355,
+            1390
+          ],
+          "additions": 30,
+          "deletions": 0,
+          "context": "static jv f_string_explode(jq_state *jq, jv a) {"
+        },
+        {
+          "ref": "src/builtin.c#2",
+          "lines": [
+            2045,
+            2052
+          ],
+          "additions": 2,
+          "deletions": 0,
+          "context": "BINOPS"
+        }
+      ]
+    },
+    {
+      "path": "src/builtin.jq",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 6,
+      "hunks": [
+        {
+          "ref": "src/builtin.jq#1",
+          "lines": [
+            184,
+            189
+          ],
+          "additions": 0,
+          "deletions": 6,
+          "context": "def repeat(exp):"
+        }
+      ]
+    },
+    {
+      "path": "tests/jq.test",
+      "status": "modified",
+      "additions": 18,
+      "deletions": 0,
+      "hunks": [
+        {
+          "ref": "tests/jq.test#1",
+          "lines": [
+            1888,
+            1911
+          ],
+          "additions": 18,
+          "deletions": 0,
+          "context": "ascii_upcase"
+        }
+      ]
+    }
+  ]
+}

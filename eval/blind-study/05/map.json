@@ -1,0 +1,192 @@
+{
+  "title": "Skip class checks on simple dictionary entries",
+  "why": "When a record contained a dictionary, the converter asked whether even an ordinary number or string was an attrs record. It now skips that question for known exact types on both sides of each entry.",
+  "system": {
+    "name": "attrs",
+    "description": "Describes Python classes and converts records into tuples.",
+    "people": [
+      {
+        "id": "user",
+        "name": "Developer",
+        "description": "Uses attrs"
+      }
+    ],
+    "externals": [],
+    "containers": [
+      {
+        "id": "library",
+        "name": "attrs",
+        "description": "Describes Python classes and converts records into tuples.",
+        "technology": "Python",
+        "components": [
+          {
+            "id": "convert",
+            "name": "Record conversion",
+            "description": "Builds tuples from records and their nested fields.",
+            "status": "changed",
+            "files": [
+              "src/attr/_funcs.py"
+            ]
+          },
+          {
+            "id": "suite",
+            "name": "Conversion tests",
+            "description": "Checks the values and types produced by conversion.",
+            "status": "changed",
+            "files": [
+              "tests/test_funcs.py"
+            ]
+          },
+          {
+            "id": "news",
+            "name": "Release notes",
+            "description": "Summarizes changes for library users.",
+            "status": "changed",
+            "files": [
+              "changelog.d/1646.change.md"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "user",
+        "to": "convert",
+        "label": "converts records with",
+        "status": "unchanged"
+      },
+      {
+        "from": "suite",
+        "to": "convert",
+        "label": "exercises",
+        "status": "unchanged"
+      }
+    ]
+  },
+  "intents": [
+    {
+      "id": "copy",
+      "title": "Copy simple keys and values directly",
+      "before": "Every key and every value went through a record-class check during recursive dictionary conversion.",
+      "after": "Exact types on the built-in list pass through. Subclasses and other types still get checked.",
+      "changes": [
+        {
+          "id": "keys",
+          "title": "Skip checking simple keys",
+          "note": "Plain integer and string keys can pass straight through.",
+          "refs": [
+            "src/attr/_funcs.py:328-329"
+          ]
+        },
+        {
+          "id": "values",
+          "title": "Skip checking simple values",
+          "note": "Exact built-in values take the same shortcut as keys.",
+          "refs": [
+            "src/attr/_funcs.py:338-339"
+          ]
+        },
+        {
+          "id": "subclasses",
+          "title": "Cover nested records and subclasses",
+          "note": "The new tests cross ordinary and ordered dictionaries with both collection-retention settings.",
+          "refs": [
+            "tests/test_funcs.py"
+          ]
+        },
+        {
+          "id": "release",
+          "title": "Announce the shortcut",
+          "note": "The release note names dictionary keys and values.",
+          "refs": [
+            "changelog.d/1646.change.md"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Two integer keys map to two strings",
+          "before": "The library made four record checks on the entries, plus one on the dictionary.",
+          "after": "It makes zero checks on these four entries and one on the dictionary.",
+          "tested": "no",
+          "test": "A paired probe counted calls. The added project tests assert results, not check counts.",
+          "seen": "counts"
+        },
+        {
+          "when": "An ordered dictionary contains an integer subclass and a nested record",
+          "before": "The integer keeps its exact subclass. The record becomes a tuple.",
+          "after": "The same transformations apply. The collection setting still selects an ordered or plain dictionary.",
+          "tested": "yes",
+          "test": "test_dict_atomic_and_subclass and test_dict_atomic_keys cover dict and OrderedDict with retention on and off.",
+          "seen": "subtypes"
+        }
+      ],
+      "show": "counts",
+      "picture": {
+        "type": "flow",
+        "caption": "Processing one dictionary entry",
+        "steps": [
+          {
+            "label": "Inspect its key",
+            "note": "Skip the class check for exact types in the existing list.",
+            "change": "changed",
+            "changes": [
+              "keys"
+            ]
+          },
+          {
+            "label": "Inspect its value",
+            "note": "Skip the class check under the same exact-type rule.",
+            "change": "changed",
+            "changes": [
+              "values"
+            ]
+          },
+          {
+            "label": "Keep or convert the item",
+            "note": "Nested attrs records still become tuples.",
+            "changes": [
+              "subclasses"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [],
+  "limits": [
+    "Only recursive tuple conversion through dictionaries changes. The probe counts checks and supplies no timing estimate."
+  ],
+  "tour": [
+    {
+      "id": "how",
+      "title": "Which entries take the shortcut?",
+      "say": "Follow a key and a value through the conversion rule.",
+      "picture": "copy",
+      "intent": "copy"
+    },
+    {
+      "id": "counts",
+      "title": "Count the class checks and inspect the results",
+      "say": "A local probe counts class checks and prints the output types. The integer keys and string values keep their values while the separate checks disappear.",
+      "intent": "copy",
+      "run": "lookups",
+      "changes": [
+        "keys",
+        "values",
+        "subclasses"
+      ]
+    },
+    {
+      "id": "subtypes",
+      "title": "Look inside an ordered dictionary",
+      "say": "An integer subclass survives; a nested record becomes a tuple. The setting controls whether the result keeps its ordered dictionary type.",
+      "intent": "copy",
+      "run": "subtypes",
+      "changes": [
+        "subclasses"
+      ]
+    }
+  ]
+}

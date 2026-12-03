@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "empty",
+  "command": "python3 /tmp/cm-blind-a/rg-probe.py empty",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:57:13.542Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 29,
+    "output": "arguments ['hit', '--in', 'empty'] exit 2 stdout b'' stderr b'rg: unrecognized flag --in\\n'\narguments ['hit', '--in', 'zero'] exit 2 stdout b'' stderr b'rg: unrecognized flag --in\\n'",
+    "lines": 2,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 26,
+    "output": "arguments ['hit', '--in', 'empty'] exit 2 stdout b'' stderr b'rg: when --in or --in0 are used, ripgrep requires at least one path\\n'\narguments ['hit', '--in', 'zero'] exit 2 stdout b'' stderr b'rg: zero: file contains a NUL byte, did you intend to use --in0 instead of --in?\\n'",
+    "lines": 2,
+    "cut": 0
+  }
+}

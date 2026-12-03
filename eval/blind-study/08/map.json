@@ -1,0 +1,176 @@
+{
+  "title": "The older name for invalid arguments stays supported",
+  "why": "Developers writing command-line tools can keep using either name for an invalid argument error. The English and Chinese manuals remove the advice to replace the older name.",
+  "intents": [
+    {
+      "id": "guidance",
+      "title": "The older error name loses its discouraged label",
+      "before": "The manuals and source comments advised against the older name. Both names worked.",
+      "after": "Both names still work, and the library removes the advice to migrate.",
+      "changes": [
+        {
+          "id": "manuals",
+          "title": "Remove the migration advice",
+          "note": "The English and Simplified Chinese guides drop the contents entry and the examples that told readers which name to use instead.",
+          "refs": [
+            "docs/deprecated.md",
+            "docs/zh-CN/不再推荐使用的功能.md"
+          ]
+        },
+        {
+          "id": "exports",
+          "title": "Keep one class under two names",
+          "note": "Only comments disappear beside the JavaScript export and TypeScript alias. The two names still refer to the same constructor.",
+          "refs": [
+            "index.js",
+            "typings/index.d.ts"
+          ]
+        },
+        {
+          "id": "imports",
+          "title": "Keep checking the existing imports",
+          "note": "The CommonJS and ECMAScript module tests lose comments. Their assertions and test cases stay in place.",
+          "refs": [
+            "tests/imports.test.cjs",
+            "tests/imports.test.mjs"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "Look up InvalidOptionArgumentError in the deprecation guides",
+          "before": "Both languages listed the name and showed how to migrate.",
+          "after": "Both guides remove that entry.",
+          "tested": "no",
+          "test": "The changed import tests exercise code, not guide content.",
+          "seen": "manual"
+        },
+        {
+          "when": "Load the older error name in CommonJS",
+          "before": "Constructing the error worked.",
+          "after": "It still constructs the same error as InvalidArgumentError.",
+          "tested": "yes",
+          "test": "The import tests instantiate the older name and check the constructor name.",
+          "seen": "commonjs"
+        },
+        {
+          "when": "Use the named import in an ECMAScript module",
+          "before": "It constructed an InvalidArgumentError.",
+          "after": "It still constructs an InvalidArgumentError.",
+          "tested": "yes",
+          "test": "The ECMAScript module import test still checks the error.",
+          "seen": "module"
+        }
+      ],
+      "show": "manual"
+    }
+  ],
+  "limits": [
+    "No error is renamed at runtime and no new constructor is introduced."
+  ],
+  "findings": [],
+  "tour": [
+    {
+      "id": "manual",
+      "title": "Look up the name in both manuals",
+      "say": "The name disappears from both deprecation guides.",
+      "intent": "guidance",
+      "run": "manual",
+      "refs": [
+        "docs/deprecated.md"
+      ]
+    },
+    {
+      "id": "commonjs",
+      "title": "Load both names with CommonJS",
+      "say": "Both versions print true for constructor identity and preserve the error message.",
+      "intent": "guidance",
+      "run": "commonjs",
+      "refs": [
+        "index.js"
+      ]
+    },
+    {
+      "id": "module",
+      "title": "Import both names in a module",
+      "say": "Both versions print true and report the same error class name.",
+      "intent": "guidance",
+      "run": "module",
+      "refs": [
+        "index.js"
+      ]
+    }
+  ],
+  "system": {
+    "name": "commander.js",
+    "description": "Helps developers build command-line tools.",
+    "people": [
+      {
+        "id": "caller",
+        "name": "Library user",
+        "description": "Uses the library from application code."
+      }
+    ],
+    "externals": [],
+    "containers": [
+      {
+        "id": "library",
+        "name": "commander.js",
+        "technology": "Node.js library",
+        "description": "The older name for invalid arguments stays supported",
+        "components": [
+          {
+            "id": "api",
+            "name": "Library exports",
+            "description": "Publishes both names and their types.",
+            "status": "changed",
+            "files": [
+              "index.js",
+              "typings/index.d.ts"
+            ]
+          },
+          {
+            "id": "docs",
+            "name": "Deprecation guides",
+            "description": "List discouraged features in two languages.",
+            "status": "changed",
+            "files": [
+              "docs/deprecated.md",
+              "docs/zh-CN/不再推荐使用的功能.md"
+            ]
+          },
+          {
+            "id": "checks",
+            "name": "Import checks",
+            "description": "Verify the exported error under both module systems.",
+            "status": "changed",
+            "files": [
+              "tests/imports.test.cjs",
+              "tests/imports.test.mjs"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "status": "unchanged",
+        "from": "caller",
+        "to": "api",
+        "label": "imports"
+      },
+      {
+        "status": "unchanged",
+        "from": "caller",
+        "to": "docs",
+        "label": "consults"
+      },
+      {
+        "status": "unchanged",
+        "from": "checks",
+        "to": "api",
+        "label": "exercises"
+      }
+    ]
+  }
+}

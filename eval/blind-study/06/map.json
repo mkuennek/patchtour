@@ -1,0 +1,258 @@
+{
+  "title": "Set several namespace fields in one template statement",
+  "why": "A namespace holds values a template can update. Authors can now unpack several values into its fields with one assignment. Two checks also change for other forms of assignment.",
+  "system": {
+    "name": "Jinja",
+    "description": "Turns text templates and data into rendered output.",
+    "people": [
+      {
+        "id": "user",
+        "name": "Template author",
+        "description": "Uses Jinja"
+      }
+    ],
+    "externals": [],
+    "containers": [
+      {
+        "id": "library",
+        "name": "Jinja",
+        "description": "Turns text templates and data into rendered output.",
+        "technology": "Python",
+        "components": [
+          {
+            "id": "parse",
+            "name": "Template parser",
+            "description": "Recognizes each target in an assignment.",
+            "status": "changed",
+            "files": [
+              "src/jinja2/parser.py"
+            ]
+          },
+          {
+            "id": "compile",
+            "name": "Template compiler",
+            "description": "Emits the checks and assignments that run during rendering.",
+            "status": "changed",
+            "files": [
+              "src/jinja2/compiler.py"
+            ]
+          },
+          {
+            "id": "test",
+            "name": "Rendering tests",
+            "description": "Exercises template syntax with concrete data.",
+            "status": "changed",
+            "files": [
+              "tests/test_core_tags.py"
+            ]
+          },
+          {
+            "id": "docs",
+            "name": "Template reference",
+            "description": "Describes template syntax and release changes.",
+            "status": "changed",
+            "files": [
+              "docs/templates.rst",
+              "CHANGES.rst"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "user",
+        "to": "parse",
+        "label": "supplies templates to",
+        "status": "unchanged"
+      },
+      {
+        "from": "parse",
+        "to": "compile",
+        "label": "passes assignments to",
+        "status": "unchanged"
+      },
+      {
+        "from": "test",
+        "to": "compile",
+        "label": "exercises",
+        "status": "unchanged"
+      }
+    ]
+  },
+  "intents": [
+    {
+      "id": "assign",
+      "title": "Update namespace fields together",
+      "before": "Assigning two namespace fields together stopped at the comma with a syntax error.",
+      "after": "The same statement updates both fields. Two other forms of assignment now accept inputs they rejected.",
+      "changes": [
+        {
+          "id": "targets",
+          "title": "Read each destination in a list",
+          "note": "The parser now recognizes a namespace field while reading each assignment target.",
+          "refs": [
+            "src/jinja2/parser.py#1",
+            "src/jinja2/parser.py#2",
+            "src/jinja2/parser.py#3",
+            "src/jinja2/parser.py#4",
+            "src/jinja2/parser.py#5"
+          ]
+        },
+        {
+          "id": "emit",
+          "title": "Check destinations before writing the assignment",
+          "note": "Direct assignments now check each referenced namespace before emitting the list of targets.",
+          "refs": [
+            "src/jinja2/compiler.py#1",
+            "src/jinja2/compiler.py#2"
+          ]
+        },
+        {
+          "id": "render",
+          "title": "Pin the output of the two-field assignment",
+          "note": "A regression test increments 12 and 36 in one statement and expects 13 and 37.",
+          "refs": [
+            "tests/test_core_tags.py"
+          ]
+        },
+        {
+          "id": "reference",
+          "title": "Document multiple assignment",
+          "note": "The template reference and release note describe the new syntax.",
+          "refs": [
+            "docs/templates.rst",
+            "CHANGES.rst"
+          ]
+        }
+      ],
+      "behaviour": [
+        {
+          "when": "A template increments two fields starting at 12 and 36 in one assignment",
+          "before": "Parsing fails at the comma.",
+          "after": "It renders 13 and 37.",
+          "tested": "yes",
+          "test": "test_namespace_set_tuple asserts the rendered output.",
+          "seen": "two"
+        },
+        {
+          "when": "A direct assignment writes a field on an ordinary dictionary",
+          "before": "Rendering raises the non-namespace error.",
+          "after": "Rendering still raises that error.",
+          "tested": "yes",
+          "test": "Existing test_set_invalid passes a plain dictionary.",
+          "seen": "block"
+        },
+        {
+          "when": "A block assignment captures text into an ordinary dictionary field",
+          "before": "Rendering raises the non-namespace error.",
+          "after": "The dictionary receives the text and the template can display it.",
+          "tested": "no",
+          "test": "Existing tests check a legitimate namespace block and a direct dictionary assignment separately.",
+          "seen": "block",
+          "finding": "block-write"
+        },
+        {
+          "when": "A numeric token follows the dot in a namespace field assignment",
+          "before": "Parsing rejects the integer and asks for a name.",
+          "after": "A template with the numeric target renders successfully.",
+          "tested": "no",
+          "test": "The added regression test uses identifiers. The local paired probe covers the integer case.",
+          "seen": "number",
+          "finding": "field-name"
+        }
+      ],
+      "show": "two",
+      "picture": {
+        "type": "flow",
+        "caption": "From an assignment in a template to its rendered values",
+        "steps": [
+          {
+            "label": "Read every destination",
+            "note": "Recognize namespace fields throughout a list.",
+            "change": "changed",
+            "changes": [
+              "targets"
+            ]
+          },
+          {
+            "label": "Prepare an ordinary assignment",
+            "note": "Run the namespace checks before writing the targets.",
+            "change": "changed",
+            "changes": [
+              "emit"
+            ]
+          },
+          {
+            "label": "Render the result",
+            "note": "The regression example yields 13 and 37.",
+            "changes": [
+              "render"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "findings": [
+    {
+      "id": "block-write",
+      "severity": "medium",
+      "title": "Capturing a block can now write into an ordinary dictionary",
+      "impact": "A template that used to stop with an error now stores its captured text in the supplied dictionary.",
+      "detail": "The shared namespace target no longer emits a type check. The new check lives in the direct assignment visitor. The separate block assignment visitor reaches the target without it.",
+      "file": "src/jinja2/compiler.py",
+      "line": 1590,
+      "seen": "block",
+      "verified": "A paired local render captured hello into a plain dictionary only in the changed version."
+    },
+    {
+      "id": "field-name",
+      "severity": "low",
+      "title": "A numeric field name now passes the parser",
+      "impact": "A mistyped field such as a number after a dot can go through rendering without the previous syntax error.",
+      "detail": "Reading a namespace target takes the current token after the dot without requiring a name. Before, the parser explicitly required a name there.",
+      "file": "src/jinja2/parser.py",
+      "line": 654,
+      "seen": "number",
+      "verified": "Rendered the same template with an integer after the dot in both versions."
+    }
+  ],
+  "limits": [
+    "The tested success case uses two fields on one namespace. The map makes no claim about arbitrary nested assignment patterns."
+  ],
+  "tour": [
+    {
+      "id": "two",
+      "title": "Increment two fields in one statement",
+      "say": "Compare the first result in each run. The original template stops at the comma and the changed template renders 13 and 37.",
+      "intent": "assign",
+      "run": "examples",
+      "changes": [
+        "targets",
+        "emit",
+        "render"
+      ]
+    },
+    {
+      "id": "block",
+      "title": "Compare the two ways to write a dictionary field",
+      "say": "Both versions reject a direct assignment. Only the changed version displays text captured into a plain dictionary by a block.",
+      "intent": "assign",
+      "run": "dictionary",
+      "changes": [
+        "emit"
+      ]
+    },
+    {
+      "id": "number",
+      "title": "Try a number after the dot",
+      "say": "The previous parser expects a name. The changed template renders its final word.",
+      "intent": "assign",
+      "run": "numeric",
+      "changes": [
+        "targets"
+      ]
+    }
+  ]
+}

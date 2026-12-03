@@ -1,0 +1,1017 @@
+{
+  "title": "linkcheck 0.4: concurrent, retrying, cached checks",
+  "why": "Checking a long list of links one at a time was slow, and a single network hiccup marked a good link as broken. This version checks links in parallel, retries failures and remembers results.",
+  "intents": [
+    {
+      "id": "parallel",
+      "title": "Links are checked in parallel",
+      "before": "One link at a time",
+      "after": "Up to 8 at once, at most 2 per site, each link once",
+      "picture": {
+        "type": "structure",
+        "caption": "A runner now sits between the command and the part that asks each site",
+        "show": [
+          "cli",
+          "runner",
+          "fetch",
+          "web"
+        ]
+      },
+      "behaviour": [
+        {
+          "when": "A list of 100 links on different hosts is checked",
+          "before": "One request at a time",
+          "after": "Up to 8 requests at once (`concurrency`)",
+          "tested": "no",
+          "test": "Only the per-host limit is tested"
+        },
+        {
+          "when": "Many links point at the same host",
+          "before": "One request at a time",
+          "after": "At most 2 requests in flight to that host (`per_host_limit`)",
+          "tested": "yes",
+          "test": "`test_limits_concurrent_requests_per_host`"
+        },
+        {
+          "when": "The same URL appears twice in the file",
+          "before": "Checked and reported twice",
+          "after": "Checked and reported once, at its first position",
+          "tested": "yes",
+          "test": "`test_preserves_order_and_removes_duplicates`",
+          "seen": "no-cache"
+        },
+        {
+          "when": "A URL matches an ignore pattern from the settings file",
+          "before": "No ignore option",
+          "after": "Not checked and absent from the report and the exit status",
+          "tested": "yes",
+          "test": "`test_skips_ignored_urls`"
+        }
+      ],
+      "changes": [
+        {
+          "id": "runner",
+          "title": "Runner: dedupe, ignore, pool, host semaphores",
+          "note": "An exception in any worker aborts the whole run, and two threads meeting a new host at once can each get their own semaphore. The exception propagates out of `list(pool.map(...))`; `self._host_limits[host]` on a `defaultdict` is not atomic, so two threads seeing a new host at the same moment could each get their own semaphore (line 37).\n\nThe cache lookups inside `_check_one` belong to intent 3 and are shown there.",
+          "refs": [
+            "src/linkcheck/runner.py:1-11",
+            "src/linkcheck/runner.py:13-30",
+            "src/linkcheck/runner.py:36-43",
+            "src/linkcheck/runner.py:47-51"
+          ],
+          "also": [
+            "retry"
+          ]
+        },
+        {
+          "id": "cli",
+          "title": "The command hands the list to the Runner",
+          "note": "The list comprehension over `check()` is gone; `Runner(config, cache).run()` returns results in input order, without duplicates and ignored URLs. `--concurrency` overrides the setting of the same name.",
+          "refs": [
+            "src/linkcheck/cli.py:30",
+            "src/linkcheck/cli.py@old:30",
+            "src/linkcheck/cli.py:41"
+          ]
+        },
+        {
+          "id": "tests",
+          "title": "Runner tests",
+          "note": "The global `concurrency` limit is not asserted, and no test passes a cache. The per-host limit, order, dedupe and ignore are pinned.",
+          "refs": [
+            "tests/test_runner.py"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retry",
+      "title": "A failed check is tried again",
+      "before": "One request, then reported as broken",
+      "after": "Up to 3 requests with short pauses, also for links that are really gone",
+      "picture": {
+        "type": "sequence",
+        "caption": "A link that is really gone now costs three requests and a second and a half",
+        "actors": [
+          "runner",
+          "fetch",
+          "web"
+        ],
+        "steps": [
+          {
+            "from": "runner",
+            "to": "fetch",
+            "text": "check one link",
+            "changes": [
+              "loop"
+            ]
+          },
+          {
+            "from": "fetch",
+            "to": "web",
+            "text": "HEAD",
+            "file": "src/linkcheck/fetch.py",
+            "line": 63,
+            "changes": [
+              "head-get",
+              "loop"
+            ]
+          },
+          {
+            "from": "web",
+            "to": "fetch",
+            "text": "404 Not Found",
+            "reply": true
+          },
+          {
+            "at": "fetch",
+            "text": "waits 0.5 s, asks again",
+            "finding": "retry-permanent",
+            "alert": true,
+            "file": "src/linkcheck/fetch.py",
+            "line": 71,
+            "changes": [
+              "loop"
+            ]
+          },
+          {
+            "from": "web",
+            "to": "fetch",
+            "text": "404 Not Found",
+            "reply": true
+          },
+          {
+            "at": "fetch",
+            "text": "waits 1 s, asks a third time",
+            "alert": true,
+            "changes": [
+              "loop"
+            ]
+          },
+          {
+            "from": "fetch",
+            "to": "runner",
+            "text": "broken, 3 attempts",
+            "reply": true,
+            "changes": [
+              "result"
+            ]
+          }
+        ]
+      },
+      "behaviour": [
+        {
+          "when": "A link returns 404",
+          "before": "Reported broken after 1 request",
+          "after": "Reported broken after 3 requests and 1.5 s of backoff",
+          "tested": "no",
+          "test": "Retry tests use `URLError` only",
+          "finding": "retry-permanent",
+          "seen": "gone"
+        },
+        {
+          "when": "A connection is reset once, then succeeds",
+          "before": "Reported broken",
+          "after": "Reported ok; the result records `attempts = 2`",
+          "tested": "yes",
+          "test": "`test_retries_then_succeeds`",
+          "seen": "hiccup"
+        },
+        {
+          "when": "A host never answers",
+          "before": "Broken after one 10 s timeout",
+          "after": "Broken after 3 timeouts plus backoff, about 31.5 s for that URL",
+          "tested": "partly",
+          "test": "`test_gives_up_after_retries` pins the attempt count, not the timing"
+        },
+        {
+          "when": "A server answers HEAD with 405 Method Not Allowed",
+          "before": "Reported broken with status 405",
+          "after": "Asked again with GET; its status is reported",
+          "tested": "no"
+        }
+      ],
+      "changes": [
+        {
+          "id": "loop",
+          "title": "Retry loop with exponential backoff",
+          "note": "Look at line 66: every `HTTPError` is treated as transient, so permanent answers like 404 are retried with full backoff. The sleep runs inside a worker thread while that thread holds its host semaphore (intent 1), so a retrying URL also blocks other URLs on the same host.",
+          "refs": [
+            "src/linkcheck/fetch.py:5",
+            "src/linkcheck/fetch.py:56-73"
+          ]
+        },
+        {
+          "id": "head-get",
+          "title": "HEAD first, GET on 405",
+          "note": "A 405 answer to HEAD is asked again with GET; any other `HTTPError` is re-raised to the retry loop. The GET response body is never read; the `with` block closes the connection. The two removed lines are the start of the old `check()`; its request is now built in `_request`.",
+          "refs": [
+            "src/linkcheck/fetch.py@old:23-24",
+            "src/linkcheck/fetch.py:39-55"
+          ]
+        },
+        {
+          "id": "result",
+          "title": "The result records attempts and time taken",
+          "note": "Each result now records `attempts` and `elapsed_ms`: `attempts` feeds the text report's `, N attempts` suffix (intent 5); `elapsed_ms` the HTML report.",
+          "refs": [
+            "src/linkcheck/fetch.py:18-19"
+          ]
+        },
+        {
+          "id": "cli",
+          "title": "--retries on the command line",
+          "note": "`--retries` overrides `retries` from the settings file; the default of 2 lives in `Config` (intent 4).",
+          "refs": [
+            "src/linkcheck/cli.py:29"
+          ]
+        },
+        {
+          "id": "tests",
+          "title": "Retry tests",
+          "note": "Both tests raise `URLError`; neither covers `HTTPError` retries, the 405 fallback, or the backoff durations.",
+          "refs": [
+            "tests/test_fetch.py"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cache",
+      "title": "Results are remembered for an hour",
+      "before": "Every run asked every site again",
+      "after": "A link checked in the last hour is not asked again, broken ones included",
+      "behaviour": [
+        {
+          "when": "A run checks several links with the cache on (the default)",
+          "before": "No cache",
+          "after": "Parallel writes race on one temp file; a worker raises `FileNotFoundError` and the run aborts",
+          "tested": "no",
+          "finding": "cache-race",
+          "seen": "same-list"
+        },
+        {
+          "when": "linkcheck runs again within an hour",
+          "before": "Every link was requested again",
+          "after": "Cached links are reported without a request, including links that failed last time",
+          "tested": "partly",
+          "test": "`test_round_trips_results`; reuse of failed results is untested",
+          "finding": "cache-failures",
+          "seen": "remembered"
+        },
+        {
+          "when": "linkcheck runs in any directory",
+          "before": "No files written",
+          "after": "Writes `.linkcheck-cache.json` into the current directory",
+          "tested": "no"
+        },
+        {
+          "when": "A cached entry is older than cache_ttl",
+          "before": "No cache",
+          "after": "Ignored and the link is checked again",
+          "tested": "yes",
+          "test": "`test_expired_entries_are_ignored`"
+        },
+        {
+          "when": "Run with --no-cache",
+          "before": "No cache existed",
+          "after": "The cache is neither read nor written; every URL is requested",
+          "tested": "no",
+          "test": "No test calls `main()`"
+        }
+      ],
+      "changes": [
+        {
+          "id": "store",
+          "title": "ResultCache",
+          "note": "Read `put()` and `save()` with the Runner in mind: they run on up to 8 threads with no lock. `json.dumps` iterates `_entries` while other threads insert into it, and each thread writes then renames the same `.tmp` file, so the second `replace()` finds no file. Writing the full file per result is also O(n²) over a run.",
+          "refs": [
+            "src/linkcheck/cache.py"
+          ]
+        },
+        {
+          "id": "runner",
+          "title": "The Runner reads and writes the cache from every worker",
+          "note": "`get` and `put` sit outside the host semaphore and run on all worker threads at once. A cached result is returned whatever its status, so a failure is remembered as long as a success.",
+          "refs": [
+            "src/linkcheck/runner.py:12",
+            "src/linkcheck/runner.py:31-35",
+            "src/linkcheck/runner.py:44-46"
+          ]
+        },
+        {
+          "id": "result",
+          "title": "A result can be saved and loaded",
+          "note": "A cache file written by a different version breaks loading: `from_dict` is `cls(**data)`, so extra or missing keys raise `TypeError`. `checked_at` defaults to `time.time()` at construction, so a result loaded from the cache keeps its original timestamp.\n\nThe two removed lines shown above `@classmethod` are the start of the old `check()`; intent 2 explains them.",
+          "refs": [
+            "src/linkcheck/fetch.py:8",
+            "src/linkcheck/fetch.py:20",
+            "src/linkcheck/fetch.py:26-34",
+            "src/linkcheck/fetch.py:36-38"
+          ]
+        },
+        {
+          "id": "cli",
+          "title": "--no-cache and opening the cache",
+          "note": "There is no way to clear the cache or set its path from the command line; `cache_path` and `cache_ttl` come only from the settings file.",
+          "refs": [
+            "src/linkcheck/cli.py:33",
+            "src/linkcheck/cli.py:40"
+          ]
+        },
+        {
+          "id": "tests",
+          "title": "Cache tests",
+          "note": "Both tests use one thread, so the race is not covered.",
+          "refs": [
+            "tests/test_cache.py"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "Settings can live in a file",
+      "before": "One command-line option",
+      "after": "A settings file in the project; command-line options still win",
+      "picture": {
+        "type": "flow",
+        "caption": "Where a setting comes from now, last one wins",
+        "steps": [
+          {
+            "label": "Built-in defaults",
+            "element": "config",
+            "change": "changed",
+            "note": "8 at once, 2 retries, cache on",
+            "changes": [
+              "model"
+            ]
+          },
+          {
+            "label": "Settings file",
+            "element": "config",
+            "change": "new",
+            "note": "First one found from the list's folder",
+            "finding": "relative-no-upward",
+            "changes": [
+              "discovery"
+            ]
+          },
+          {
+            "label": "Command-line options",
+            "element": "cli",
+            "note": "Win when given",
+            "changes": [
+              "cli"
+            ]
+          },
+          {
+            "label": "The run",
+            "element": "runner"
+          }
+        ]
+      },
+      "behaviour": [
+        {
+          "when": "A linkcheck.toml sits next to the URL file",
+          "before": "No config files were read",
+          "after": "Its keys set the run's settings; flags given on the command line override them",
+          "tested": "partly",
+          "test": "`test_reads_linkcheck_toml`, `test_merged_ignores_none`; the CLI merge itself is untested"
+        },
+        {
+          "when": "linkcheck urls.txt run from a subdirectory of the project",
+          "before": "No config files were read",
+          "after": "Only the current directory is searched, not its parents, despite the README",
+          "tested": "no",
+          "test": "Tests pass absolute `tmp_path` directories only",
+          "finding": "relative-no-upward"
+        },
+        {
+          "when": "The config file contains a misspelt key such as retires",
+          "before": "No config files were read",
+          "after": "Exits with `ValueError: unknown config keys: retires` (traceback)",
+          "tested": "yes",
+          "test": "`test_rejects_unknown_keys`"
+        }
+      ],
+      "changes": [
+        {
+          "id": "model",
+          "title": "The Config dataclass and merging",
+          "note": "Note the new defaults that change behaviour for existing users: `retries = 2`, `concurrency = 8`, `cache_path` relative to the **current directory**. `from_mapping()` converts only `cache_path`; every other value is passed through as parsed from TOML.",
+          "refs": [
+            "src/linkcheck/config.py:1-40"
+          ],
+          "also": [
+            "parallel",
+            "retry",
+            "cache",
+            "formats"
+          ]
+        },
+        {
+          "id": "discovery",
+          "title": "Finding the config file",
+          "note": "From a relative directory the search never goes above the current directory. `(start, *start.parents)` only walks upward when `start` is absolute or has components: `Path('.').parents` is empty. Also note that any `pyproject.toml` stops the search, even one with no `[tool.linkcheck]` table.",
+          "refs": [
+            "src/linkcheck/config.py:41-58"
+          ]
+        },
+        {
+          "id": "cli",
+          "title": "Command-line options as overrides",
+          "note": "`load_config()` is given `args.file.parent`, which is relative when the user passes a relative path. `--timeout` lost its argparse default; the 10 s default now lives in `Config`.\n\nThe two removed lines shown above line 37 are the old check-and-print loop; intents 1 and 5 replace them.",
+          "refs": [
+            "src/linkcheck/cli.py:28",
+            "src/linkcheck/cli.py:37-39"
+          ]
+        },
+        {
+          "id": "tests",
+          "title": "Config tests",
+          "note": "All tests call `load_config(tmp_path)` with an absolute directory, so the upward search from a relative path is never exercised.",
+          "refs": [
+            "tests/test_config.py"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "formats",
+      "title": "Reports come as text, JSON or HTML",
+      "before": "Text only, printed",
+      "after": "Three formats, printed or written to a file",
+      "picture": {
+        "type": "structure",
+        "caption": "Three report writers replace the plain-text report",
+        "show": [
+          "cli",
+          "renderers",
+          "report"
+        ]
+      },
+      "behaviour": [
+        {
+          "when": "Running with --format json",
+          "before": "No --format flag",
+          "after": "Prints `{checked, broken, results[]}` with status, error, attempts, timing per link",
+          "tested": "yes",
+          "test": "`test_json_is_machine_readable`"
+        },
+        {
+          "when": "Running with --format html -o report.html",
+          "before": "No --format or -o flags",
+          "after": "Writes a self-contained HTML table to that file; URLs are escaped, error messages are not",
+          "tested": "partly",
+          "test": "`test_html_escapes_urls`; error escaping and `-o` untested",
+          "finding": "html-error",
+          "seen": "html-report"
+        },
+        {
+          "when": "A link fails after retries in the text report",
+          "before": "`FAIL 404  url  (Not Found)`",
+          "after": "`FAIL 404  url  (Not Found, 3 attempts)`",
+          "tested": "yes",
+          "test": "`test_text_counts_broken_links`"
+        },
+        {
+          "when": "The config file sets output = \"xml\"",
+          "before": "No config files were read",
+          "after": "All links are checked, then the run crashes with `KeyError: 'xml'`",
+          "tested": "no",
+          "finding": "output-unvalidated"
+        }
+      ],
+      "changes": [
+        {
+          "id": "text",
+          "title": "Text renderer replaces report.py",
+          "note": "The only output difference from the deleted `render` below is the `, N attempts` suffix. The counting now goes through `_summary()` rather than `len(lines)`.",
+          "refs": [
+            "src/linkcheck/renderers.py:1-32"
+          ],
+          "also": [
+            "retry"
+          ]
+        },
+        {
+          "id": "json-html",
+          "title": "JSON and HTML renderers and the registry",
+          "note": "On line 70, `r.error` goes into the HTML unescaped. It comes from the server's reason phrase or an exception message.",
+          "refs": [
+            "src/linkcheck/renderers.py:33-80"
+          ],
+          "also": [
+            "cache"
+          ]
+        },
+        {
+          "id": "cli",
+          "title": "--format and --output-file in the command",
+          "note": "`config.output` is looked up in `RENDERERS` only after all links are checked, so a bad `output` value from the settings file fails late (line 43).",
+          "refs": [
+            "src/linkcheck/cli.py:31-32",
+            "src/linkcheck/cli.py@old:31",
+            "src/linkcheck/cli.py:42-47"
+          ]
+        },
+        {
+          "id": "removed",
+          "title": "report.py and its test are deleted",
+          "note": "Code that imports `linkcheck.report` breaks. The same output now comes from `render_text`.",
+          "refs": [
+            "src/linkcheck/report.py",
+            "tests/test_report.py"
+          ]
+        },
+        {
+          "id": "tests",
+          "title": "Renderer tests",
+          "note": "These replace the old report test and cover counts, JSON shape, URL escaping and the registry.",
+          "refs": [
+            "tests/test_renderers.py"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "housekeeping",
+      "housekeeping": true,
+      "title": "Docs, changelog, imports and version 0.4.0",
+      "changes": [
+        {
+          "id": "docs",
+          "title": "README and CHANGELOG",
+          "note": "The README promises that settings are found \"searching upward from the URL file's directory\", which is not true for a relative path (see intent 4). Otherwise it documents the new options.",
+          "refs": [
+            "README.md",
+            "CHANGELOG.md"
+          ],
+          "also": [
+            "parallel",
+            "retry",
+            "cache",
+            "settings",
+            "formats"
+          ]
+        },
+        {
+          "id": "imports",
+          "title": "The command imports the new parts",
+          "note": "`ResultCache` (intent 3), `load_config` (4), `RENDERERS` (5) and `Runner` (1) replace `check` and `render`.",
+          "refs": [
+            "src/linkcheck/cli.py:10-13"
+          ],
+          "mechanical": true,
+          "also": [
+            "parallel",
+            "cache",
+            "settings",
+            "formats"
+          ]
+        },
+        {
+          "id": "version",
+          "title": "Version 0.4.0 and a test extra",
+          "note": "Version bump in three places, and `pytest` as an optional test dependency.",
+          "refs": [
+            "pyproject.toml",
+            "src/linkcheck/__init__.py",
+            "src/linkcheck/fetch.py:10"
+          ],
+          "mechanical": true
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "It does not tell temporary failures from permanent ones: every failure is retried and every result is remembered.",
+    "The command-line tool has no end-to-end test; only its parts are tested."
+  ],
+  "picture": {
+    "type": "flow",
+    "caption": "What happens to one link, before and now",
+    "before": [
+      {
+        "id": "read",
+        "label": "Read the list"
+      },
+      {
+        "id": "ask",
+        "label": "Ask the site",
+        "note": "One link at a time, one request each"
+      },
+      {
+        "id": "report",
+        "label": "Print the report",
+        "note": "Text only"
+      }
+    ],
+    "now": [
+      {
+        "id": "read",
+        "label": "Read the list"
+      },
+      {
+        "id": "dedupe",
+        "label": "Drop duplicates",
+        "note": "Each link is checked once",
+        "intent": "parallel"
+      },
+      {
+        "id": "cache",
+        "label": "Look in the cache",
+        "note": "Skip links checked in the last hour",
+        "finding": "cache-race",
+        "intent": "cache"
+      },
+      {
+        "id": "ask",
+        "label": "Ask the site",
+        "note": "In parallel, with up to 2 retries",
+        "finding": "retry-permanent",
+        "intent": "retry"
+      },
+      {
+        "id": "report",
+        "label": "Write the report",
+        "note": "Text, JSON or HTML",
+        "intent": "formats"
+      }
+    ]
+  },
+  "system": {
+    "name": "linkcheck",
+    "description": "Checks a list of URLs for broken links",
+    "people": [
+      {
+        "id": "user",
+        "name": "Developer or CI job",
+        "description": "Runs linkcheck on a URL list"
+      }
+    ],
+    "externals": [
+      {
+        "id": "web",
+        "name": "Web servers",
+        "description": "The sites being checked"
+      }
+    ],
+    "containers": [
+      {
+        "id": "app",
+        "name": "linkcheck CLI",
+        "technology": "Python package",
+        "description": "The command-line tool",
+        "components": [
+          {
+            "id": "cli",
+            "name": "CLI",
+            "description": "Parses flags, wires the other parts",
+            "before": "Parses flags, checks URLs, prints text",
+            "status": "changed",
+            "files": [
+              "src/linkcheck/cli.py"
+            ]
+          },
+          {
+            "id": "config",
+            "name": "Config",
+            "description": "Settings from a TOML file plus defaults",
+            "status": "added",
+            "files": [
+              "src/linkcheck/config.py",
+              "tests/test_config.py"
+            ]
+          },
+          {
+            "id": "runner",
+            "name": "Runner",
+            "description": "Checks URLs on a thread pool",
+            "status": "added",
+            "files": [
+              "src/linkcheck/runner.py",
+              "tests/test_runner.py"
+            ]
+          },
+          {
+            "id": "fetch",
+            "name": "Fetcher",
+            "description": "Checks one URL, with retries",
+            "before": "Sends one HEAD request per URL",
+            "status": "changed",
+            "files": [
+              "src/linkcheck/fetch.py",
+              "tests/test_fetch.py"
+            ]
+          },
+          {
+            "id": "cache",
+            "name": "Result cache",
+            "description": "JSON file of recent results",
+            "status": "added",
+            "files": [
+              "src/linkcheck/cache.py",
+              "tests/test_cache.py"
+            ]
+          },
+          {
+            "id": "renderers",
+            "name": "Renderers",
+            "description": "Text, JSON and HTML reports",
+            "status": "added",
+            "files": [
+              "src/linkcheck/renderers.py",
+              "tests/test_renderers.py"
+            ]
+          },
+          {
+            "id": "report",
+            "name": "Text report",
+            "description": "Plain-text summary",
+            "status": "removed",
+            "files": [
+              "src/linkcheck/report.py",
+              "tests/test_report.py"
+            ]
+          },
+          {
+            "id": "docs",
+            "name": "Docs and packaging",
+            "description": "README, changelog, version",
+            "status": "changed",
+            "files": [
+              "README.md",
+              "CHANGELOG.md",
+              "pyproject.toml",
+              "src/linkcheck/__init__.py"
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "from": "user",
+        "to": "cli",
+        "label": "runs",
+        "status": "unchanged"
+      },
+      {
+        "from": "cli",
+        "to": "fetch",
+        "label": "checks URLs with",
+        "status": "removed"
+      },
+      {
+        "from": "cli",
+        "to": "report",
+        "label": "renders with",
+        "status": "removed"
+      },
+      {
+        "from": "cli",
+        "to": "config",
+        "label": "loads settings",
+        "status": "added"
+      },
+      {
+        "from": "cli",
+        "to": "runner",
+        "label": "checks URLs with",
+        "status": "added"
+      },
+      {
+        "from": "cli",
+        "to": "renderers",
+        "label": "renders with",
+        "status": "added"
+      },
+      {
+        "from": "runner",
+        "to": "cache",
+        "label": "reads and writes",
+        "status": "added"
+      },
+      {
+        "from": "runner",
+        "to": "fetch",
+        "label": "checks each URL with",
+        "status": "added"
+      },
+      {
+        "from": "fetch",
+        "to": "web",
+        "label": "sends HEAD/GET to",
+        "status": "unchanged"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "id": "cache-race",
+      "severity": "high",
+      "title": "Concurrent cache writes crash the run",
+      "detail": "`ResultCache.put()` is called from every worker thread without a lock. Each call writes the full dict to the same `.linkcheck-cache.json.tmp` and renames it; when two threads interleave, the second `replace()` raises `FileNotFoundError`. `json.dumps` can also hit `RuntimeError: dictionary changed size during iteration`. The exception escapes `pool.map`, so a normal run with the cache on (the default) can abort without a report.\n\nA lock in `ResultCache` (or saving once after `run()`) would fix both.",
+      "file": "src/linkcheck/cache.py",
+      "line": 38,
+      "verified": "In a temp copy, 8 threads × 200 `put()` calls on one `ResultCache` raised `FileNotFoundError` 1171 times (Python 3.12).",
+      "diagram": {
+        "type": "sequence",
+        "actors": [
+          {
+            "id": "a",
+            "element": "runner",
+            "label": "Worker thread A"
+          },
+          {
+            "id": "b",
+            "element": "runner",
+            "label": "Worker thread B"
+          },
+          {
+            "id": "cache",
+            "element": "cache"
+          }
+        ],
+        "steps": [
+          {
+            "from": "a",
+            "to": "cache",
+            "text": "`put(result)`",
+            "changes": [
+              "runner"
+            ]
+          },
+          {
+            "at": "cache",
+            "text": "writes the whole dict to `cache.json.tmp`",
+            "changes": [
+              "store"
+            ]
+          },
+          {
+            "from": "b",
+            "to": "cache",
+            "text": "`put(result)`",
+            "changes": [
+              "runner"
+            ]
+          },
+          {
+            "at": "cache",
+            "text": "writes the same `cache.json.tmp`",
+            "changes": [
+              "store"
+            ]
+          },
+          {
+            "from": "cache",
+            "to": "a",
+            "text": "`replace()` moves the file: ok",
+            "reply": true,
+            "changes": [
+              "store"
+            ]
+          },
+          {
+            "from": "cache",
+            "to": "b",
+            "text": "`replace()` finds no file: `FileNotFoundError`",
+            "reply": true,
+            "alert": true,
+            "changes": [
+              "store"
+            ]
+          },
+          {
+            "at": "b",
+            "text": "The exception leaves `pool.map`: the run aborts without a report",
+            "alert": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "retry-permanent",
+      "severity": "medium",
+      "title": "404 and other permanent errors are retried",
+      "detail": "Every `HTTPError` is retried, so each broken link costs 3 requests and 1.5 s of sleep by default, while holding a host slot. The changelog says \"transient failures\". Retrying only 5xx/429 and network errors would match that.",
+      "file": "src/linkcheck/fetch.py",
+      "line": 66,
+      "verified": "In a temp copy with `_attempt` stubbed to raise 404: `attempts == 3`, sleeps `[0.5, 1.0]`."
+    },
+    {
+      "id": "relative-no-upward",
+      "severity": "medium",
+      "title": "Config is not searched upward for a relative URL file",
+      "detail": "`load_config(args.file.parent)` gets `Path('.')` for `linkcheck urls.txt`, and `Path('.').parents` is empty, so only the current directory is searched. The README promises an upward search. `start.resolve()` in `find_config` would fix it.",
+      "file": "src/linkcheck/config.py",
+      "line": 43,
+      "verified": "`list(Path('urls.txt').parent.parents)` is `[]` in Python 3."
+    },
+    {
+      "id": "cache-failures",
+      "severity": "medium",
+      "title": "Failed results are cached for an hour",
+      "detail": "Broken results are stored like ok ones, so a link that timed out once is reported broken from the cache for `cache_ttl` (3600 s) without a new request. In CI this turns a flaky network blip into an hour of red runs unless `--no-cache` is used.",
+      "file": "src/linkcheck/runner.py",
+      "line": 45
+    },
+    {
+      "id": "html-error",
+      "severity": "medium",
+      "title": "Error text is inserted into HTML unescaped",
+      "detail": "`r.error` comes from the server's reason phrase or an exception string and is placed in the report verbatim, while the URL is escaped. A hostile server can inject markup into a report published from CI. Use `html.escape(r.error or '')`.",
+      "file": "src/linkcheck/renderers.py",
+      "line": 70,
+      "verified": "In a temp copy, `render_html([Result('https://x', 500, '<b>boom</b>')])` contains `<b>` unescaped."
+    },
+    {
+      "id": "output-unvalidated",
+      "severity": "low",
+      "title": "An unknown output format in the config fails after checking",
+      "detail": "`--format` is constrained by argparse, but `output` from the file is not validated, so `RENDERERS[config.output]` raises `KeyError` only after every link has been checked.",
+      "file": "src/linkcheck/cli.py",
+      "line": 43
+    },
+    {
+      "id": "semaphore-init",
+      "severity": "low",
+      "title": "Per-host semaphore creation is not atomic",
+      "detail": "`defaultdict.__missing__` calls the Python lambda and then stores the result; two threads meeting a new host at once can each get a different semaphore, briefly allowing more than `per_host_limit` requests. Creating semaphores under a lock would close this.",
+      "file": "src/linkcheck/runner.py",
+      "line": 37
+    }
+  ],
+  "tour": [
+    {
+      "id": "same-list",
+      "title": "The project's link list, before and now",
+      "intent": "cache",
+      "run": "check-list",
+      "say": "The same eight links, checked against a local test site. Before, the report lists three broken links; now the run stops with an error from the cache and prints no report at all.",
+      "changes": [
+        "cache/store",
+        "cache/runner"
+      ]
+    },
+    {
+      "id": "one-link",
+      "title": "What happens to one link now",
+      "picture": "change",
+      "say": "Each link is now checked once, looked up in the cache and asked up to three times before the report is written. Click a stage to open the goal behind it."
+    },
+    {
+      "id": "no-cache",
+      "title": "The same list with the cache turned off",
+      "intent": "parallel",
+      "run": "check-list-no-cache",
+      "say": "Without the cache the new version finishes. The repeated link is checked once, the page that failed once passes on its second try, and both broken links took three attempts.",
+      "changes": [
+        "parallel/runner",
+        "parallel/cli"
+      ]
+    },
+    {
+      "id": "hiccup",
+      "title": "A site that fails once, then answers",
+      "intent": "retry",
+      "run": "flaky",
+      "say": "The test page refuses the first request and accepts the next one. Before, the link was reported broken; now it passes after one retry and half a second of waiting.",
+      "changes": [
+        "retry/loop"
+      ]
+    },
+    {
+      "id": "gone",
+      "title": "A page that is really gone",
+      "intent": "retry",
+      "run": "missing",
+      "say": "A missing page is now asked three times before it is reported, which makes the run about 1.5 seconds longer. Compare the times above the two outputs.",
+      "changes": [
+        "retry/loop"
+      ]
+    },
+    {
+      "id": "remembered",
+      "title": "A failure is remembered for an hour",
+      "intent": "cache",
+      "run": "cache-stale",
+      "say": "The first check fails once and is stored. The second reports that failure from the cache without asking the site, while the third, without the cache, finds the page working.",
+      "changes": [
+        "cache/runner"
+      ]
+    },
+    {
+      "id": "html-report",
+      "title": "The new HTML report",
+      "intent": "formats",
+      "shots": "report",
+      "say": "A new screen, so there is no before; it was made with the cache turned off. Look at the error column, where the busy site's status text arrives as a working link, and at the phone width, where the table runs off the screen.",
+      "changes": [
+        "formats/json-html"
+      ]
+    }
+  ]
+}

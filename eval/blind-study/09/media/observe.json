@@ -1,0 +1,28 @@
+{
+  "kind": "run",
+  "id": "observe",
+  "command": "/home/admin/.local/share/mise/installs/node/24.22.0/bin/node --input-type=module -e 'import {registerHooks} from '\\''node:module'\\'';\nregisterHooks({resolve(specifier,context,next) {return next(specifier.startsWith('\\''./'\\'') && specifier.endsWith('\\''.js'\\'') ? specifier.slice(0,-3)+'\\''.ts'\\'' : specifier,context)}});\nconst {default:PQueue} = await import('\\''./source/index.ts'\\'');\nconst q = new PQueue({concurrency:1,autoStart:false});\nq.add(()=>console.log('\\''running priority'\\'',q.runningTasks[0].priority),{id:'\\''one'\\'',priority:1}); q.setPriority('\\''one'\\'',5); q.start(); await q.onIdle();'",
+  "cwd": null,
+  "env": null,
+  "timeout": 60,
+  "only": null,
+  "capturedAt": "2026-12-01T21:56:27.107Z",
+  "before": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 48,
+    "output": "running priority 1",
+    "lines": 1,
+    "cut": 0
+  },
+  "after": {
+    "exit": 0,
+    "signal": null,
+    "timedOut": false,
+    "ms": 60,
+    "output": "running priority 5",
+    "lines": 1,
+    "cut": 0
+  }
+}
