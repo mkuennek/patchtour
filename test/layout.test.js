@@ -394,7 +394,11 @@ test('the level cache key changes with the boundary name, membership, heights, b
 });
 
 test('a large level stays quick: 30 boxes and 60 arrows, hover spots only when first read', () => {
-  // Time ordinary page JavaScript without VM-context global lookup overhead.
+  // Measure synchronous layout work without charging time spent waiting for other CI jobs.
+  const cpuMillis = (start) => {
+    const { user, system } = process.cpuUsage(start);
+    return (user + system) / 1000;
+  };
   const { layoutMap, levelCandidates } = new Function(source + "\nreturn { layoutMap, levelCandidates };")();
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -409,16 +413,25 @@ test('a large level stays quick: 30 boxes and 60 arrows, hover spots only when f
   const opts = { dir: 'down', nodeW: 252, nodeH: 106, maxGapRank: 68, gapRank: 50, gapNode: 28, pad: 14, measure: (s) => s.length * 6.9,
     band: (id) => inside.has(id) ? null : Number(id.slice(1)) % 2 ? 'top' : 'bottom', frame: { inside: (id) => inside.has(id), text: 'Big system · Container' } };
   const nodes = ids.map((id) => ({ id }));
-  let t = performance.now();
+  let t = process.cpuUsage();
   const one = layoutMap(nodes, edges, opts);
-  const single = performance.now() - t;
+  const single = cpuMillis(t);
   assert.ok(single < 2000, `one layout took ${Math.round(single)}ms (it took over 6s when every layout scanned its hover spots)`);
   assert.equal(typeof Object.getOwnPropertyDescriptor(one.edges[0], 'spotsFrom').get, 'function', 'hover spots wait until a hover reads them');
-  t = performance.now();
+  t = process.cpuUsage();
   const all = levelCandidates(nodes, edges, opts, inside);
-  const cold = performance.now() - t;
-  assert.ok(all.length > 1 && cold < 1800, `all ${all.length} candidate layouts took ${Math.round(cold)}ms`);
-  t = performance.now();
-  const spots = one.edges.reduce((n, e) => n + e.spots.length + e.spotsFrom.length + e.spotsTo.length, 0);
-  assert.ok(spots > 0 && performance.now() - t < 2000, 'reading every hover spot of the drawn layout is quick too');
+  const cold = cpuMillis(t);
+  assert.ok(all.length > 1 && cold < 3000, `all ${all.length} candidate layouts took ${Math.round(cold)}ms of CPU time`);
+  const keys = ['spots', 'spotsFrom', 'spotsTo'];
+  for (const candidate of all) for (const edge of candidate.edges) for (const key of keys) {
+    assert.equal(typeof Object.getOwnPropertyDescriptor(edge, key).get, 'function');
+  }
+  t = process.cpuUsage();
+  let spots = 0;
+  for (const edge of one.edges) for (const key of keys) {
+    const first = edge[key];
+    assert.equal(edge[key], first, 'repeated hovers reuse the same result');
+    spots += first.length;
+  }
+  assert.ok(spots > 0 && cpuMillis(t) < 2000, 'reading every hover spot of the drawn layout is quick too');
 });

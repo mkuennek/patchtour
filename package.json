@@ -1,6 +1,6 @@
 {
   "name": "patchtour",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "description": "Review a Git change goal by goal, with linked code, recorded evidence, and feedback for your coding agent.",
   "repository": {
     "type": "git",

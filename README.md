@@ -4,6 +4,17 @@ Patchtour turns a Git diff into a local review organized by the goals of the cha
 
 ![Patchtour’s summary of the Click review shows how deprecated commands displayed help text before and after the change](docs/shots/click-review.png)
 
+## Install the CLI
+
+With Node.js 20 or newer, install Patchtour from npm:
+
+```sh
+npm install --global patchtour
+patchtour --version
+```
+
+For the `/patchtour` agent command, see [Review your own changes](#review-your-own-changes).
+
 ## Try a review
 
 With Git and Node.js 20 or newer, you can explore a completed review from a source checkout. This example follows a change to how the Click command-line library displays help for deprecated commands.
