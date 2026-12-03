@@ -19,6 +19,8 @@ node bin/patchtour.js export eval/blind-study/01 -o "$(mktemp -d)/review.html"
 
 For changes to first-screen layout, the separate browser density check counts visible words and controls in a desktop viewport. With `agent-browser` and its browser installed, run `node test/density.mjs`. You can also pass a review session directory to check a particular change.
 
+To check the layout CPU budgets on a consistent machine, run `PATCHTOUR_LAYOUT_BENCHMARK=1 node --test test/layout.test.js`. The standard suite checks lazy geometry computation and cache reuse on every runner.
+
 ## Where to make a change
 
 | Directory | Responsibility |
