@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentation — Patchtour</title>
+  <meta name="description" content="Complete documentation for Patchtour: installation, agent review loop, reading layers, keyboard shortcuts, CLI reference, map.json format, evidence capture, and architecture.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>(function(){try{var t=localStorage.getItem('patchtour-site-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="./">
+        <svg class="brand-mark" viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><rect width="20" height="20" rx="5"></rect><path d="M5 13.5 8.5 9l3 3L15 6.5"></path><circle cx="15" cy="6.5" r="1.6"></circle></svg>
+        <span class="brand-name">patchtour</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="./" class="nav-link">Overview</a>
+        <a href="docs.html" class="nav-link" aria-current="page">Documentation</a>
+        <a href="index.html#demos" class="nav-link nav-hide-sm">Live demos</a>
+      </nav>
+      <div class="header-actions">
+        <a class="version-pill" href="https://www.npmjs.com/package/patchtour" rel="noopener">npm</a>
+        <a class="btn small" href="https://github.com/mkuennek/patchtour" rel="noopener">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.23 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.88.31-1.6.83-2.16-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.16 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+          GitHub
+        </a>
+        <button type="button" class="btn-icon theme-toggle" id="theme-toggle" aria-label="Toggle light and dark theme" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="docs-layout">
+    <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+      <button type="button" class="docs-toc-toggle btn small" id="docs-toc-toggle" aria-expanded="false" aria-controls="docs-toc-nav">On this page</button>
+      <div class="docs-search"><input type="search" id="docs-filter" placeholder="Filter topics &amp; commands…" aria-label="Filter documentation sections"></div>
+      <nav class="docs-toc" id="docs-toc-nav">
+        <div class="toc-group">
+          <div class="toc-group-title">Start here</div>
+          <ul>
+            <li><a href="#getting-started">Getting started</a></li>
+            <li><a href="#requirements">Requirements</a></li>
+            <li><a href="#install">Install the CLI (npm)</a></li>
+            <li><a href="#install-skill">Add the agent skill (optional)</a></li>
+            <li><a href="#from-source">From a source checkout</a></li>
+            <li><a href="#security">Security &amp; privacy</a></li>
+          </ul>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">Workflow</div>
+          <ul>
+            <li><a href="#workflow">The review loop</a></li>
+            <li><a href="#open-early">Open early, enrich live</a></li>
+            <li><a href="#feedback-rounds">Comments, replies &amp; rounds</a></li>
+            <li><a href="#session-files">Session files</a></li>
+          </ul>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">Reading a review</div>
+          <ul>
+            <li><a href="#reading-a-review">Layers &amp; depth</a></li>
+            <li><a href="#read-summary">Summary</a></li>
+            <li><a href="#read-architecture">Architecture</a></li>
+            <li><a href="#read-review">Review: goals &amp; problems</a></li>
+            <li><a href="#read-code">Code (Layer 3)</a></li>
+            <li><a href="#read-proof">Proof &amp; Try both versions</a></li>
+            <li><a href="#read-comments">Comments, Finish &amp; exports</a></li>
+            <li><a href="#shortcuts">Keyboard shortcuts</a></li>
+          </ul>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">CLI reference</div>
+          <ul>
+            <li><a href="#cli">Overview &amp; exit codes</a></li>
+            <li><a href="#cli-session">Session &amp; validation</a></li>
+            <li><a href="#cli-second-reader">Second reader</a></li>
+            <li><a href="#cli-evidence">Evidence &amp; live</a></li>
+            <li><a href="#cli-server">Server &amp; feedback</a></li>
+          </ul>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">Authoring map.json</div>
+          <ul>
+            <li><a href="#map-format">Schema overview</a></li>
+            <li><a href="#map-example">Annotated example</a></li>
+            <li><a href="#map-refs">Refs &amp; line coverage</a></li>
+            <li><a href="#map-intents">Intents &amp; housekeeping</a></li>
+            <li><a href="#map-behaviour">Behaviour rows</a></li>
+            <li><a href="#map-pictures">Pictures</a></li>
+            <li><a href="#map-system">The C4 system model</a></li>
+            <li><a href="#map-findings">Findings &amp; plain words</a></li>
+          </ul>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">Evidence</div>
+          <ul>
+            <li><a href="#evidence">Capture, never type</a></li>
+            <li><a href="#ev-trees">Before/After trees</a></li>
+            <li><a href="#ev-run">Recorded runs</a></li>
+            <li><a href="#ev-attach">Screenshots</a></li>
+            <li><a href="#ev-demo">Demos &amp; traces</a></li>
+            <li><a href="#ev-tour">The tour &amp; reconcile</a></li>
+            <li><a href="#ev-live">Try both versions</a></li>
+            <li><a href="#ev-second-reader">Second-reader verdicts</a></li>
+          </ul>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">Project</div>
+          <ul>
+            <li><a href="#architecture">Architecture &amp; layout</a></li>
+            <li><a href="#tests">Running the tests</a></li>
+            <li><a href="#contributing">Contributing</a></li>
+            <li><a href="#limits">Known limits</a></li>
+          </ul>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="docs-main" id="main">
+      <article class="docs-article">
+
+        <header class="docs-hero">
+          <p class="eyebrow">Patchtour · Documentation</p>
+          <h1>Documentation</h1>
+          <p class="lead">Patchtour turns a Git diff into a local review organized by the goals of the change. Your coding agent explains what each goal does, links every claim to changed lines, and attaches evidence from running the old and the new code. You read it in the browser, layer by layer, and send comments straight back to the agent.</p>
+          <div class="quick-links">
+            <a class="pill" href="#install">Install (npm)</a>
+            <a class="pill" href="#install-skill">Agent skill</a>
+            <a class="pill" href="#workflow">The review loop</a>
+            <a class="pill" href="#shortcuts">Keyboard shortcuts</a>
+            <a class="pill" href="#cli">CLI reference</a>
+            <a class="pill" href="#map-format">map.json format</a>
+            <a class="pill" href="demo/p-queue.html">Live demo: p-queue</a>
+            <a class="pill" href="demo/click.html">Live demo: Click</a>
+          </div>
+        </header>
+
+        <!-- ============================================================ -->
+        <section class="doc-section" id="getting-started">
+          <h2>Getting started <a class="heading-anchor" href="#getting-started" aria-label="Link to this section">#</a></h2>
+          <p>Patchtour is a zero-dependency Node.js CLI, a browser review app, and an agent skill. The CLI owns everything deterministic: capturing the diff, checking that every changed line is explained, running the old and new code, serving the page and carrying feedback. The agent writes one file, <code>map.json</code>.</p>
+
+          <h3 id="requirements">Requirements</h3>
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Need</th><th>For</th></tr></thead>
+              <tbody>
+                <tr><td>Git</td><td>Capturing the change, building the Before tree with <code>git archive</code>.</td></tr>
+                <tr><td>Node.js 20 or newer</td><td>The CLI, the review server and static exports. No npm packages are installed at runtime.</td></tr>
+                <tr><td>A coding agent</td><td>One that can load skills and run shell commands, to write <code>map.json</code> and answer comments.</td></tr>
+                <tr><td><code>tar</code> and a POSIX shell</td><td>Evidence captures (<code>patchtour trees</code>, <code>patchtour run</code>) and live comparisons (<code>patchtour live</code>).</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="install">Install the CLI from npm</h3>
+          <p>With Node.js 20 or newer, install the <a href="https://www.npmjs.com/package/patchtour" rel="noopener"><code>patchtour</code> package on npm</a> (published via GitHub Actions with zero runtime dependencies) and verify your install:</p>
+          <div class="code-block">
+            <div class="code-block-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>npm install --global patchtour
+patchtour --version</code></pre>
+          </div>
+          <ul>
+            <li><code>patchtour --version</code> confirms the CLI is on your <code>PATH</code> and prints the installed release.</li>
+            <li>Make sure <code>node --version</code> reports 20 or newer in any repository you want to review.</li>
+            <li>Prefer not to install globally? Any command also runs one-off via <code>npx patchtour …</code>.</li>
+          </ul>
+
+          <h3 id="install-skill">Add the <code>/patchtour</code> agent skill (optional)</h3>
+          <p>The npm package installs the <code>patchtour</code> CLI only — it does not modify your coding agent's configuration. If you want your agent to run the guided <code>/patchtour</code> review workflow, install the skill as a separate, optional step:</p>
+          <div class="code-block">
+            <div class="code-block-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>npx skills add mkuennek/patchtour --skill patchtour</code></pre>
+          </div>
+          <p>Start a fresh agent session in the repository you want reviewed and invoke <code>/patchtour</code> (or <code>/patchtour develop</code> for another base branch). If your agent harness uses a custom skill directory instead of <code>skills</code>, point it directly at <a href="https://github.com/mkuennek/patchtour/blob/main/skills/patchtour/SKILL.md" rel="noopener"><code>skills/patchtour/SKILL.md</code></a> (also shipped inside the npm package).</p>
+
+          <h3 id="from-source">From a source checkout (fallback)</h3>
+          <p>If you prefer not to use npm, want to contribute, or want to export the bundled offline examples locally, clone the repository and run the CLI directly with Node.js — or skip the clone and open the hosted exports: <a href="demo/p-queue.html">p-queue</a> and <a href="demo/click.html">Click</a>.</p>
+          <div class="code-block">
+            <div class="code-block-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>git clone https://github.com/mkuennek/patchtour.git
+cd patchtour
+node bin/patchtour.js export eval/blind-study/01 -o "$(mktemp -d)/review.html"</code></pre>
+          </div>
+          <p>To wire a local checkout onto your <code>PATH</code> while developing, run <code>npm link</code> — or use the repository's optional <a href="https://mise.jdx.dev/" rel="noopener">mise</a> task (<code>mise trust &amp;&amp; mise install &amp;&amp; mise run deploy</code>), which links <code>~/.local/bin/patchtour</code> and installs the skill from your checkout.</p>
+
+          <div class="callout callout-warn" id="security">
+            <div class="callout-title">Security &amp; privacy</div>
+            <p>Sessions live under <code>.patchtour/</code> in the reviewed repository (it is added to the repository's local Git exclude list). A session or an exported HTML file can contain source code, command output, screenshots and review comments: inspect what it contains before sharing it.</p>
+            <p>Captures (<code>run</code>) and live recipes (<code>live</code>) execute commands locally with your user's permissions. They are not a sandbox. Run them only for code and commands you trust, bind live apps to loopback, and use disposable data.</p>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section class="doc-section" id="workflow">
+          <h2>The review loop <a class="heading-anchor" href="#workflow" aria-label="Link to this section">#</a></h2>
+          <p>Ask your agent to run <code>/patchtour</code>, or <code>/patchtour develop</code> to compare against a named base. Without a base, the CLI detects the default branch, and the capture includes local edits and untracked files Git does not ignore. The skill then runs this loop end to end:</p>
+          <ol class="doc-steps">
+            <li><strong>Capture the change.</strong> <code>patchtour new</code> stores <code>diff.patch</code>, <code>skeleton.json</code> (files, hunks, line ranges) and the full text of changed files in <code>code.json</code> (up to 256 KiB per side). It prints the session directory and the paths to read and write. The agent then reads <code>patchtour guide</code>, the <code>map.json</code> reference.</li>
+            <li><strong>Investigate.</strong> The agent reads the whole diff and the code around it (callers, tests, how the system behaved before) until it can say which goal every changed line serves and where a careful reviewer would stop.</li>
+            <li><strong>Write the claims.</strong> In <code>map.json</code>: the C4 <code>system</code> model, the <code>intents</code> (goals) with their <code>changes</code> and <code>behaviour</code> rows, and the <code>findings</code>.</li>
+            <li><strong>Capture the evidence and reconcile.</strong> <code>patchtour trees</code>, <code>run</code>, <code>attach</code> and <code>demo</code> record what the old and new code actually do; optionally <code>live</code> registers a side-by-side app. The agent writes the <code>tour</code>, then compares every capture with its claims and corrects or adds findings where they disagree.</li>
+            <li><strong>Write the plain words last:</strong> <code>title</code>, <code>why</code>, each goal's <code>title</code>, <code>before</code> and <code>after</code>, each finding's <code>impact</code>, the <code>limits</code>, pictures and <code>terms</code>, once it is clear what they must agree with.</li>
+            <li><strong>Second reader (optional).</strong> A fresh agent that did not write the change reads only <code>patchtour brief</code> and records <code>patchtour verdict</code> entries into <code>verdicts.json</code>.</li>
+            <li><strong>Validate and open.</strong> <code>patchtour check</code> until it reports no errors, then <code>patchtour open</code> starts the server, opens the browser and listens for feedback.</li>
+          </ol>
+
+          <h3 id="open-early">Open early and enrich live</h3>
+          <p>Captures and the second reader take time. Once a first valid map exists, the agent can open the review and let evidence and verdicts stream in while you read:</p>
+          <div class="code-block">
+            <div class="code-block-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>patchtour open &lt;session&gt; --no-wait --enriching captures,second-agent
+# … capture, reconcile, run the second reader …
+patchtour status &lt;session&gt; done captures
+patchtour status &lt;session&gt; done second-agent
+patchtour check &lt;session&gt;
+patchtour wait &lt;session&gt;</code></pre>
+          </div>
+          <p>The page shows what is still running with <strong>Updates arrive live — you can read and comment now.</strong> Each new capture, map edit and verdict appears in the open tab without moving your place, selection or unsent comment. <code>patchtour status &lt;session&gt;</code> lists active phases, <code>start &lt;phase&gt; [message]</code> adds one (<code>screenshots</code>, <code>demos</code>, <code>runs</code> and <code>live</code> have their own wording) and <code>clear</code> ends them all. Comments sent meanwhile wait for the next <code>wait</code>.</p>
+
+          <h3 id="feedback-rounds">Comments, replies and multi-round updates</h3>
+          <p><code>open</code> and <code>wait</code> block until you send something, then print it with a review status:</p>
+          <ul>
+            <li><strong><code>patchtour review: open</code></strong>: you sent comments and are still reviewing. The agent answers with <code>patchtour reply &lt;session&gt; &lt;id&gt; "&lt;markdown&gt;"</code> (the answer appears under your comment), acknowledges fix requests without touching code yet, and listens again.</li>
+            <li><strong><code>patchtour review: finished</code></strong> with fix requests: the agent applies them, runs the project's tests, then runs <code>patchtour update &lt;session&gt;</code>, refreshes <code>map.json</code>, runs <code>check</code> and resumes <code>wait</code>. The same tab unlocks for the new round.</li>
+            <li>Finished with only questions or notes: the agent replies and runs <code>patchtour wait &lt;session&gt; --follow-up</code>, staying connected until you <strong>Reply</strong>, <strong>Continue reviewing</strong>, choose <strong>All done</strong> or close the page.</li>
+          </ul>
+          <p><code>wait</code> exits with code <code>3</code> when nothing arrived before its timeout (540 seconds by default); the agent simply runs it again.</p>
+          <p><strong>What <code>update</code> does.</strong> It captures the new round, archives the previous one in <code>rounds.json</code>, and prints what changed: files changed/added/removed, goals updated or added, problems changed, added or resolved, and how many checked steps were kept versus marked for re-check. Approvals on unchanged goals are kept; changed goals and problems are flagged (<strong>Updated in round N</strong>, <strong>Problem changed in round N</strong>). From round 2, code views switch between <strong>All changes</strong> and <strong>Since Round N-1</strong> so you can read only the latest fixes. A different run outcome, different screenshot pixels, or changed demo frames reopen the affected case.</p>
+
+          <h3 id="session-files">Session files</h3>
+          <p>A session directory (by default <code>.patchtour/&lt;timestamp&gt;-&lt;branch&gt;/</code>) holds:</p>
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>File</th><th>Written by</th><th>Contents</th></tr></thead>
+              <tbody>
+                <tr><td><code>diff.patch</code>, <code>skeleton.json</code></td><td><code>new</code>, <code>update</code></td><td>The captured diff; files, hunks, line ranges, base, head and commits.</td></tr>
+                <tr><td><code>code.json</code></td><td><code>new</code>, <code>code</code></td><td>Full text of changed files, both sides, for New/Original/Side-by-side views.</td></tr>
+                <tr><td><code>map.json</code></td><td>The agent</td><td>The authored review (see <a href="#map-format">Authoring map.json</a>).</td></tr>
+                <tr><td><code>verdicts.json</code></td><td><code>verdict</code></td><td>Second-reader verdicts, kept apart from the map.</td></tr>
+                <tr><td><code>media/</code></td><td><code>run</code>, <code>attach</code>, <code>demo</code></td><td>Captured runs, screenshots and demos.</td></tr>
+                <tr><td><code>live.json</code></td><td><code>live</code></td><td>The registered live recipe.</td></tr>
+                <tr><td><code>review.json</code>, <code>rounds.json</code></td><td>Server, <code>update</code></td><td>Your comments and decisions; archived earlier rounds.</td></tr>
+                <tr><td><code>server.json</code>, <code>server.log</code>, <code>status.json</code></td><td><code>open</code>, <code>status</code></td><td>Running server identity and log; live enrichment phases.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section class="doc-section" id="reading-a-review">
+          <h2>Reading a review <a class="heading-anchor" href="#reading-a-review" aria-label="Link to this section">#</a></h2>
+          <p>A review is layered from concept down to code. You can stop at any layer:</p>
+          <ol class="doc-steps">
+            <li><strong>Summary</strong> introduces the change and its goals.</li>
+            <li><strong>A goal</strong> shows Before and Now, cases with their proof, and reported problems.</li>
+            <li><strong>A problem</strong> shows what went wrong, supporting evidence, and a place to record your decision.</li>
+            <li><strong>Code</strong> shows the files and changed lines that support each explanation.</li>
+          </ol>
+          <p>The top band holds three areas — <strong>Summary</strong>, <strong>Architecture</strong> and <strong>Review</strong> (with progress such as "9 of 12 steps left" or "Goal 2 of 6") — plus <strong>Contents</strong> and <strong>Comments</strong>.</p>
+          <div class="callout callout-note">
+            <div class="callout-title">No sticky Plain/Code switch</div>
+            <p>The page opens in <strong>Plain</strong> words. Code is a layer you zoom into from a goal or a problem, never a mode that sticks. Press <kbd>d</kbd> to zoom in or out while keeping your place where possible. Links carry their depth (<code>?depth=code</code>, or <code>patchtour open --depth code</code>); an address without one opens in words, and nothing remembers Code for the next review. <strong>Summary</strong> and the wordmark always lead back to the Summary in Plain.</p>
+          </div>
+
+          <h3 id="read-summary">Summary <code>#/</code></h3>
+          <p><strong>Plain</strong> tells the change in about fifteen seconds: the title, the first two sentences of <code>why</code> (the rest behind <strong>More</strong>), and one primary action that follows your progress — <strong>Start the review</strong>, <strong>Continue the review</strong>, or <strong>Finish review…</strong>. Below, <strong>What this change does</strong> has one card per goal with Before, Now and a quiet problem count; the whole card opens the goal. <strong>Other problems</strong> lists problems no numbered goal owns, <strong>What it does not do</strong> is folded, and <strong>Routine edits</strong> is one quiet line.</p>
+          <p><strong>Code</strong> adds the source line (head, base and commits) above the title, <strong>Explore the architecture</strong>, four fact cards (size, goals, problems by severity, tested cases and second-agent coverage), per-goal <strong>Details</strong> with files, picture, <strong>Read this goal</strong> and <strong>Show on the map</strong>, an <strong>All problems</strong> list (disputed first, then by severity), the whole-change picture, and <strong>Where the change lands</strong> with one tile per part of the system.</p>
+          <p>After <code>patchtour update</code>, a round banner summarizes what changed since the previous round, with links to changed files, updated goals and resolved problems.</p>
+
+          <h3 id="read-architecture">Architecture <code>#/map</code></h3>
+          <p>A C4 zoom from <strong>Context</strong> (people and external systems) through the <strong>System</strong>, its <strong>Containers</strong> and <strong>Components</strong>, down to a <strong>File</strong> and its changed lines. Each box shows its name, what it does, the goals that reach into it, a problems flag, and its state (<strong>Changed</strong>, <strong>New</strong>, <strong>Removed</strong> or <strong>Not changed</strong>). Arrows are marked new, removed or unchanged. Select a box to zoom in; drag to pan.</p>
+          <ul>
+            <li><strong>Parts and files</strong> (left outline, with a filter and <strong>Show unchanged parts</strong>) and <strong>What changed here</strong> (right inspector: description, Before and Now, size, problems, goals, files or connections, comment button). In Plain both start folded to slim rails; <kbd>[</kbd> and <kbd>]</kbd> open them. Code opens the outline (and, from 1280 px wide, the details) and adds technology, file counts and change meters.</li>
+            <li><strong>Highlight a goal</strong> dims what that goal does not reach and adds a <strong>Before &amp; now</strong> button above the picture. The address keeps the level, file and goal, so every view is linkable.</li>
+            <li>A component shows its changed files as cards, largest change first. A file shows <strong>By goal</strong> (each change's title and note above its lines, with <strong>Open in review</strong>); in Code, <strong>Whole file</strong> shows it as <strong>Diff</strong>, <strong>New</strong>, <strong>Original</strong> or <strong>Side by side</strong>.</li>
+            <li>Below 1100 px wide, one bar holds <strong>Browse</strong>, <strong>Up</strong>, the goal menu and a <strong>Map</strong>/<strong>Details</strong> switch.</li>
+          </ul>
+
+          <h3 id="read-review">Review <code>#/review/&lt;step&gt;</code></h3>
+          <p><strong>A goal page</strong> reads top to bottom before it asks for a decision:</p>
+          <ol class="doc-steps">
+            <li>"Goal 2 of 6", the title, <strong>Before</strong> and <strong>Now</strong>.</li>
+            <li>The goal's picture (a flow, sequence, structure or record shape).</li>
+            <li><strong>In practice</strong>: two or three cases as a situation and what happens now.</li>
+            <li><strong>Problems in this goal</strong>, each with severity, title, what someone would notice and <strong>Open →</strong>.</li>
+            <li>Review status as two facts: <strong>Open problems</strong> and how much a <strong>Second agent</strong> checked ("None of its 4 claims checked").</li>
+            <li>Folded: <strong>Compare before &amp; after</strong> (every case with Before, Now, test coverage, second agent's note and proof) and, for goals proved by passing test runs, <strong>How this was checked</strong>.</li>
+            <li><strong>Looks good</strong>, <strong>Comment</strong> and <strong>Inspect the code →</strong>.</li>
+          </ol>
+          <p>Screenshots, demos, diagrams and failed runs sit in a proof pane beside the goal.</p>
+          <p><strong>A problem view</strong> leads back with <strong>← Goal N: title</strong>, then what is wrong (its <code>impact</code>), any proof, and the actions <strong>Ask the agent to fix this</strong>, <strong>Not a problem</strong> and <strong>Comment</strong>. Calm trust chips show proof, automated tests and the second agent (or <strong>Code claim only</strong> when neither backs it) under <strong>How do we know this?</strong>. A final card, <strong>See where this happens in the code</strong>, opens the exact line. A second-reader dispute leads the problem without changing its place in the queue.</p>
+          <p>Every step's decision (fix request, dismissed, open question or checked) shows as a quiet tag in <strong>Contents</strong>, on Summary rows, and in the <strong>Finish review</strong> summary. <strong>Contents</strong> switches between <strong>Review queue</strong> and <strong>Changed files</strong> grouped by goal.</p>
+
+          <h3 id="read-code">Code (Layer 3)</h3>
+          <p>Reached from a goal's or problem's card, an Architecture file's <strong>Show the code</strong>, or <kbd>d</kbd>. Every code page starts with its way back out (<strong>← Goal N · Overview</strong>, <strong>← Back to problem</strong>, <strong>← Back to summary</strong>, <strong>← Back to plain</strong>).</p>
+          <ul>
+            <li><strong>Sidebar</strong>: the goal's title, size and one list of the files its parts touch, each with size, a dot for its worst open problem, a check once read, and how many parts share it. With two or more parts, a filter shows <strong>All parts</strong> or one part. <kbd>j</kbd>/<kbd>k</kbd> move through files; the sidebar can be resized by dragging.</li>
+            <li><strong>Views</strong>: code opens as a <strong>Diff</strong> with changed tokens highlighted inside paired lines; switch to <strong>New</strong>, <strong>Original</strong> or <strong>Side by side</strong> (from 700 px of pane width). <kbd>b</kbd> flips Original/New, <kbd>w</kbd> toggles the whole file, <kbd>e</kbd> switches to <strong>Proof</strong>.</li>
+            <li><strong>Files by goal</strong> (<kbd>a</kbd>): a sheet with <strong>In this step</strong> and every goal's files and ranges. <kbd>Enter</kbd> peeks at a file, <kbd>Shift</kbd>+<kbd>Enter</kbd> opens its step.</li>
+            <li><strong>Line comments</strong>: use the <code>+</code> in the code gutter or <kbd>c</kbd> on a focused row. Comments attach to captured diff rows; unchanged context outside the diff has no comment target.</li>
+            <li><strong>Round deltas</strong>: after <code>update</code>, <strong>All changes</strong> | <strong>Since Round N-1</strong> sits beside the views in review steps, file peeks and Architecture's Whole file.</li>
+          </ul>
+
+          <h3 id="read-proof">Proof and Try both versions</h3>
+          <p><strong>Proof</strong> shows a trace's ending, a demo's Before/Now frames, a screenshot pair, or the readable lines that differ in a run. In Plain, a test run whose output has a test-runner summary reads as one sentence per side ("All 5 automated checks passed."), with <strong>Show what was printed</strong>. Select a demo frame to open the player and step with Left/Right. When a live recipe is registered, <strong>Try both versions</strong> opens Before and Now side by side, with optional mirroring and <strong>Start over</strong> for fresh data (not available in static exports).</p>
+
+          <h3 id="read-comments">Comments, Finish and static exports</h3>
+          <ul>
+            <li>Comment inline at either depth; in Code, on individual lines; in Architecture, on a component or file from <strong>What changed here</strong>. <strong>Reply</strong> continues a sent thread.</li>
+            <li>Under a sent thread, one status line shows whether the agent is ready, has seen the comment, or is not connected right now (with <strong>How to connect</strong>). <strong>Send and keep reviewing</strong> delivers drafts.</li>
+            <li><strong>Finish review…</strong> summarizes your decisions first; <strong>Finish now</strong> sends the rest and ends the review, <strong>Keep reviewing</strong> goes back. No key ends a review.</li>
+            <li>A static export from <code>patchtour export</code> works from <code>file://</code> with no server and offers <strong>Copy comments for the agent</strong> to paste into your agent.</li>
+          </ul>
+        </section>
+
+        <!-- ============================================================ -->
+        <section class="doc-section" id="shortcuts">
+          <h2>Keyboard shortcuts <a class="heading-anchor" href="#shortcuts" aria-label="Link to this section">#</a></h2>
+          <p>Press <kbd>?</kbd> outside a text field to list shortcuts on the page, in Contents or in the Comments drawer.</p>
+          <div class="shortcut-grid">
+            <div class="shortcut-card">
+              <h3>Navigation</h3>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>s</kbd> / <kbd>o</kbd></span><span>Open the Summary</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>m</kbd></span><span>Open Architecture</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>n</kbd> / <kbd>p</kbd></span><span>Next / previous review step</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>→</kbd> / <kbd>←</kbd></span><span>Next / previous review step</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>}</kbd> / <kbd>{</kbd></span><span>Next / previous goal's unread step</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>?</kbd></span><span>List the shortcuts</span></div>
+            </div>
+            <div class="shortcut-card">
+              <h3>Depth &amp; disclosures</h3>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>d</kbd></span><span>Zoom into the code or back out to plain words</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>x</kbd></span><span>Open or close the screen's disclosures</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>e</kbd></span><span>Switch between Lines and Proof</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>b</kbd></span><span>Flip Original / New code</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>w</kbd></span><span>Toggle the whole file</span></div>
+            </div>
+            <div class="shortcut-card">
+              <h3>Architecture</h3>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>u</kbd></span><span>Go up one level</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd></span><span>Zoom in / out / reset the focused picture</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>[</kbd> / <kbd>]</kbd></span><span>Fold the outline / the details</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>Esc</kbd></span><span>Close an open Browse or Details sheet; otherwise go up one level</span></div>
+            </div>
+            <div class="shortcut-card">
+              <h3>Code &amp; actions</h3>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>j</kbd> / <kbd>k</kbd></span><span>Next / previous file in a Code step</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>a</kbd></span><span>Open Files by goal</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>Enter</kbd> / <kbd>Shift</kbd>+<kbd>Enter</kbd></span><span>In Files by goal: peek at a file / open its step</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>v</kbd></span><span>Toggle Looks good / Checked ✓</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>f</kbd></span><span>Draft a fix request</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>c</kbd></span><span>Comment (on a focused code row: a line comment)</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>⌘</kbd><kbd>↵</kbd> / <kbd>Ctrl</kbd>+<kbd>Enter</kbd></span><span>Send comments</span></div>
+              <div class="shortcut-row"><span class="shortcut-keys"><kbd>Esc</kbd></span><span>Close</span></div>
+            </div>
+          </div>
+          <p>Disclosure preferences carry forward: closing <strong>Technical detail</strong> keeps it closed on the next problem.</p>
+        </section>
+
+        <!-- ============================================================ -->
+        <section class="doc-section" id="cli">
+          <h2>CLI reference <a class="heading-anchor" href="#cli" aria-label="Link to this section">#</a></h2>
+          <p>Every command takes the session directory printed by <code>patchtour new</code> as <code>&lt;session&gt;</code>. <code>patchtour --help</code> (or <code>help</code>, <code>-h</code>) prints the full usage; <code>patchtour --version</code> (or <code>-V</code>) prints the version.</p>
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Exit code / variable</th><th>Meaning</th></tr></thead>
+              <tbody>
+                <tr><td><code>0</code></td><td>Success; for <code>open</code>/<code>wait</code>, feedback was delivered or the review is finished.</td></tr>
+                <tr><td><code>1</code></td><td>An error. <code>check</code> exits 1 when <code>map.json</code> has validation errors.</td></tr>
+                <tr><td><code>2</code></td><td>Usage error: unknown command, missing argument, or invalid option.</td></tr>
+                <tr><td><code>3</code></td><td><code>open</code> / <code>wait</code>: nothing arrived yet. Run <code>patchtour wait</code> again to keep listening.</td></tr>
+                <tr><td><code>PATCHTOUR_NO_OPEN=1</code></td><td>Keep the browser closed on <code>open</code> (remote shells, tests). The URL is still printed.</td></tr>
+                <tr><td><code>PATCHTOUR_SIDE</code>, <code>PATCHTOUR_TREE</code></td><td>Set automatically inside <code>run</code> and <code>live</code> child processes (<code>before</code> or <code>after</code>, and the materialized tree path).</td></tr>
+                <tr><td><code>PATCHTOUR_LIVE_PORTS</code>, <code>PATCHTOUR_LIVE_IDLE_MS</code></td><td>Optional port range (e.g. <code>4100-4199</code>) and idle timeout in milliseconds for local live comparison servers.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="cli-session">Session and validation</h3>
+          <div class="cmd-list">
+            <div class="cmd-card" id="cmd-new">
+              <div class="cmd-head"><code class="cmd-sig">patchtour new [--base &lt;ref&gt;] [--head &lt;ref&gt;] [--repo &lt;dir&gt;] [--dir &lt;session&gt;]</code><span class="chip chip-neutral">Capture</span></div>
+              <p class="cmd-desc">Capture the change and create a session. Without <code>--head</code>, the working tree (including uncommitted and untracked files) is compared with the base; without <code>--base</code>, the default branch is detected. Stores the full text of changed files (up to 256 KiB per side). Prints JSON with <code>session</code>, <code>write</code> (the <code>map.json</code> path), <code>read</code> (diff and skeleton), base, head, commit count and files. <code>--dir</code> chooses the session directory (it must be empty).</p>
+              <div class="code-block">
+                <div class="code-block-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+                <pre><code>patchtour new --base main --head HEAD</code></pre>
+              </div>
+            </div>
+            <div class="cmd-card" id="cmd-update">
+              <div class="cmd-head"><code class="cmd-sig">patchtour update &lt;session&gt; [--base &lt;ref&gt;] [--head &lt;ref&gt;] [--repo &lt;dir&gt;] [--json]</code><span class="chip chip-neutral">Rounds</span></div>
+              <p class="cmd-desc">Advance the existing review after applying fixes. Archives the previous round in <code>rounds.json</code> and reports files, goals, problems and checked steps kept or marked for re-check; names earlier-round captures to recheck. Then refresh <code>map.json</code> (keep goal and finding ids stable), run <code>check</code>, and resume <code>wait</code>.</p>
+            </div>
+            <div class="cmd-card" id="cmd-code">
+              <div class="cmd-head"><code class="cmd-sig">patchtour code &lt;session&gt;</code><span class="chip chip-neutral">Capture</span></div>
+              <p class="cmd-desc">(Re)build the surrounding code from the recorded commits and worktree patch. Writes only <code>code.json</code> and reports files that must use diff hunks (binary, oversized or unavailable). Use it for an older session with no stored code.</p>
+            </div>
+            <div class="cmd-card" id="cmd-guide">
+              <div class="cmd-head"><code class="cmd-sig">patchtour guide</code><span class="chip chip-neutral">Reference</span></div>
+              <p class="cmd-desc">Print the <code>map.json</code> reference for the authoring agent (the contents of <code>docs/guide.md</code>).</p>
+            </div>
+            <div class="cmd-card" id="cmd-check">
+              <div class="cmd-head"><code class="cmd-sig">patchtour check &lt;session&gt; [--json]</code><span class="chip chip-neutral">Validate</span></div>
+              <p class="cmd-desc">Validate <code>map.json</code> against the diff and exit <code>1</code> on errors (for example, uncovered changed lines, for which it prints the exact refs to add). Reports second-reader verdict counts and whether a live recipe is registered, and warns about jargon in plain fields, stale verdicts, captures no tour stop shows, or missing stored code.</p>
+            </div>
+            <div class="cmd-card" id="cmd-show">
+              <div class="cmd-head"><code class="cmd-sig">patchtour show &lt;session&gt; &lt;ref&gt;</code><span class="chip chip-neutral">Inspect</span></div>
+              <p class="cmd-desc">Print the diff lines a ref resolves to, so you can confirm what <code>src/app.js:10-40</code> or <code>src/app.js@old:12</code> selects before assigning it.</p>
+            </div>
+          </div>
+
+          <h3 id="cli-second-reader">Second-reader verification</h3>
+          <div class="cmd-list">
+            <div class="cmd-card" id="cmd-brief">
+              <div class="cmd-head"><code class="cmd-sig">patchtour brief &lt;session&gt; [--json]</code><span class="chip chip-neutral">Verify</span></div>
+              <p class="cmd-desc">Print just the claims, linked code and captures for an independent second reader: each finding as <code>finding:&lt;id&gt;</code> and each behaviour row as <code>row:&lt;intent-id&gt;/&lt;number&gt;</code>, each with its claim hash.</p>
+            </div>
+            <div class="cmd-card" id="cmd-verdict">
+              <div class="cmd-head"><code class="cmd-sig">patchtour verdict &lt;session&gt; &lt;ref&gt; &lt;confirmed|disputed|unclear&gt; "&lt;note&gt;" [--by "&lt;name&gt;"] [--claim-hash &lt;hash&gt;]</code><span class="chip chip-neutral">Verify</span></div>
+              <p class="cmd-desc">The second reader records or replaces a verdict in <code>verdicts.json</code>, never in <code>map.json</code>. Refs are <code>finding:&lt;id&gt;</code> or <code>row:&lt;intent-id&gt;/&lt;number&gt;</code> (the first row is 1). <code>--claim-hash</code> refuses the verdict if the claim no longer matches the brief. <code>--by</code> defaults to <code>"second reader"</code>.</p>
+              <p class="cmd-desc"><code>patchtour verdict &lt;session&gt; --clear</code> removes all second-reader verdicts (not claims); it cannot be combined with other options.</p>
+            </div>
+          </div>
+
+          <h3 id="cli-evidence">Evidence and live comparison</h3>
+          <div class="cmd-list">
+            <div class="cmd-card" id="cmd-trees">
+              <div class="cmd-head"><code class="cmd-sig">patchtour trees &lt;session&gt; [--fresh]</code><span class="chip chip-neutral">Evidence</span></div>
+              <p class="cmd-desc">Materialize the code before and after the change under the session directory (base commit from <code>git archive</code>, then the captured patch applied) and print their paths. <code>--fresh</code> rebuilds.</p>
+            </div>
+            <div class="cmd-card" id="cmd-run">
+              <div class="cmd-head"><code class="cmd-sig">patchtour run &lt;session&gt; &lt;id&gt; [--cwd &lt;dir&gt;] [--timeout &lt;s&gt;] [--env K=V ...] [--only before|after] -- &lt;command...&gt;</code><span class="chip chip-neutral">Evidence</span></div>
+              <p class="cmd-desc">Run the same command in both trees and store what each printed, its exit code and duration in <code>media/&lt;id&gt;.json</code>. One argument after <code>--</code> runs through <code>sh</code> (pipes, <code>;</code>, <code>&amp;&amp;</code>); several run as given. Default timeout is 60 seconds. <code>--only after</code> runs a command that exists only in the new code.</p>
+              <div class="code-block">
+                <div class="code-block-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+                <pre><code>patchtour run "$S" tests -- npm test
+patchtour run "$S" probe --env NO_COLOR=1 -- 'node probe.js | tail -n 5'</code></pre>
+              </div>
+            </div>
+            <div class="cmd-card" id="cmd-attach">
+              <div class="cmd-head"><code class="cmd-sig">patchtour attach &lt;session&gt; &lt;id&gt; [--before &lt;image&gt;] [--after &lt;image&gt;] [--label &lt;text&gt;] [--look x,y,w,h]</code><span class="chip chip-neutral">Evidence</span></div>
+              <p class="cmd-desc">Store screenshots you took of the old and new code (PNG, JPEG, WebP). Ids such as <code>list@desktop</code> and <code>list@phone</code> are one screen at two widths. Omit <code>--before</code> for a new screen, <code>--after</code> for a removed one. <code>--look</code> points at the region to show first, in pixels of the Now image, on an existing attachment.</p>
+            </div>
+            <div class="cmd-card" id="cmd-demo">
+              <div class="cmd-head"><code class="cmd-sig">patchtour demo &lt;session&gt; &lt;id&gt; --from &lt;dir&gt; [--label &lt;text&gt;]</code><span class="chip chip-neutral">Evidence</span></div>
+              <p class="cmd-desc">Import or replace a step-by-step capture (<code>steps.json</code>): image frames with optional recordings, or a text trace with optional <code>before.log</code> and <code>after.log</code> transcripts. Image ids like <code>invoice@phone</code> group with <code>invoice</code> for switching viewport sizes.</p>
+            </div>
+            <div class="cmd-card" id="cmd-live">
+              <div class="cmd-head"><code class="cmd-sig">patchtour live &lt;session&gt; --start "&lt;command&gt;" [--before-start "&lt;command&gt;"] [--cwd &lt;subdir&gt;] [--data &lt;seed file&gt;] [--ready &lt;path&gt;] [--label &lt;text&gt;] [--no-test]</code><span class="chip chip-neutral">Live</span></div>
+              <p class="cmd-desc">Register a local app for both trees in <code>live.json</code>. Use <code>{port}</code> and, with <code>--data</code>, <code>{data}</code>. Tests both apps once, then stops them; the review starts them on demand. <code>--no-test</code> saves without running them.</p>
+            </div>
+          </div>
+
+          <h3 id="cli-server">Review server and feedback</h3>
+          <div class="cmd-list">
+            <div class="cmd-card" id="cmd-open">
+              <div class="cmd-head"><code class="cmd-sig">patchtour open &lt;session&gt; [--port &lt;n&gt;] [--depth plain|code] [--no-open] [--no-wait] [--enriching &lt;phases&gt;] [--timeout &lt;seconds&gt;] [--force]</code><span class="chip chip-neutral">Server</span></div>
+              <p class="cmd-desc">Start the review server in the background, open the browser, then listen for feedback (same as <code>wait</code>). The page shows whether an agent is listening. <code>--no-wait</code> returns right after starting; <code>--enriching captures,second-agent</code> opens early while those stream in; <code>--depth code</code> opens in Code; <code>--force</code> opens despite map errors. Set <code>PATCHTOUR_NO_OPEN=1</code> or pass <code>--no-open</code> to keep the browser closed.</p>
+            </div>
+            <div class="cmd-card" id="cmd-status">
+              <div class="cmd-head"><code class="cmd-sig">patchtour status &lt;session&gt; [start &lt;phase&gt; [message] | done &lt;phase&gt; | clear]</code><span class="chip chip-neutral">Server</span></div>
+              <p class="cmd-desc">Show or update non-blocking live enrichment status (for example <code>captures</code>, <code>second-agent</code>) while the review is already open in the browser.</p>
+            </div>
+            <div class="cmd-card" id="cmd-wait">
+              <div class="cmd-head"><code class="cmd-sig">patchtour wait &lt;session&gt; [--timeout &lt;seconds&gt;] [--follow-up]</code><span class="chip chip-neutral">Feedback</span></div>
+              <p class="cmd-desc">Block until the reviewer sends feedback and print it. Exits <code>3</code> if nothing arrived yet (default timeout 540 s): run it again to keep listening. With <code>--follow-up</code>, stay connected after a finish until the reviewer replies, continues reviewing, ends follow-up, or closes the page. Without a running server, it delivers whatever was sent before the server stopped.</p>
+            </div>
+            <div class="cmd-card" id="cmd-reply">
+              <div class="cmd-head"><code class="cmd-sig">patchtour reply &lt;session&gt; &lt;comment-id&gt; [text | -]</code><span class="chip chip-neutral">Feedback</span></div>
+              <p class="cmd-desc">Answer a reviewer comment in Markdown. <code>-</code> or no text reads the reply from stdin. Works with or without a running server.</p>
+            </div>
+            <div class="cmd-card" id="cmd-export">
+              <div class="cmd-head"><code class="cmd-sig">patchtour export &lt;session&gt; [-o &lt;file.html&gt;]</code><span class="chip chip-neutral">Share</span></div>
+              <p class="cmd-desc">Write a self-contained HTML file with stored code, verdicts, demo frames and traces (default <code>&lt;session&gt;/patchtour.html</code>). Recordings are included only if the HTML fits in 8 MiB. Feedback in the export uses the clipboard. <code>--output</code> is an alias for <code>-o</code>; <code>--force</code> exports despite map errors.</p>
+            </div>
+            <div class="cmd-card" id="cmd-stop">
+              <div class="cmd-head"><code class="cmd-sig">patchtour stop &lt;session&gt;</code><span class="chip chip-neutral">Server</span></div>
+              <p class="cmd-desc">Stop the review server for this session.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section class="doc-section" id="map-format">
+          <h2>Authoring <code>map.json</code> <a class="heading-anchor" href="#map-format" aria-label="Link to this section">#</a></h2>
+          <p><code>map.json</code> describes one change <em>by intent</em>. The agent writes the model and the explanations; the tool supplies every line of code from the captured file versions and diff. The full reference is <code>patchtour guide</code> (<a href="https://github.com/mkuennek/patchtour/blob/main/docs/guide.md" rel="noopener">docs/guide.md</a>), with complete examples in <a href="https://github.com/mkuennek/patchtour/blob/main/docs/example-map.json" rel="noopener">docs/example-map.json</a>.</p>
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Field</th><th></th><th>What it holds</th></tr></thead>
+              <tbody>
+                <tr><td><code>title</code></td><td>required</td><td>The change's name, under 60 characters, in plain words.</td></tr>
+                <tr><td><code>why</code></td><td>required</td><td>Plain sentences; the first two are the Summary's lead, the rest sits behind <strong>More</strong>.</td></tr>
+                <tr><td><code>intents</code></td><td>required</td><td>1 to 6 goals, each with <code>changes</code> (and usually <code>behaviour</code>), plus at most one housekeeping intent.</td></tr>
+                <tr><td><code>system</code></td><td>required</td><td>The C4 model: people, externals, containers, components and relations. Every changed file needs an owning component.</td></tr>
+                <tr><td><code>findings</code></td><td>optional</td><td>Risks and open questions ("problems" on the page), each with <code>severity</code>, <code>title</code> and <code>detail</code>.</td></tr>
+                <tr><td><code>limits</code></td><td>optional</td><td>One to three things the change does <em>not</em> do that a reader would otherwise assume.</td></tr>
+                <tr><td><code>picture</code></td><td>optional</td><td>One diagram for the whole change.</td></tr>
+                <tr><td><code>tour</code></td><td>optional</td><td>3 to 10 ordered evidence stops (see <a href="#ev-tour">The tour</a>).</td></tr>
+                <tr><td><code>terms</code></td><td>optional</td><td>Up to 12 project words with one plain clause each, shown under <strong>Words used here</strong>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>Ids use only letters, digits, <code>.</code>, <code>-</code> and <code>_</code>. People, externals, containers and components share one id space; intents have their own; change ids are unique within their intent. Ids become linkable addresses in the review page.</p>
+
+          <h3 id="map-example">Annotated example</h3>
+          <p>A trimmed version of the guide's <code>linkcheck</code> example: a CLI that now checks links in parallel and retries failures.</p>
+          <div class="code-block">
+            <div class="code-block-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>{
+  "title": "Faster link checks with retries",
+  "why": "Checking a long link list took minutes because links were checked one at a time. Links are now checked in parallel, and a failed check is tried again.",
+  "intents": [
+    {
+      "id": "parallel",
+      "title": "Links are checked in parallel",
+      "before": "One link at a time",
+      "after": "Up to 8 at once, at most 2 per site",
+      "picture": { "type": "structure", "caption": "A runner now sits between the command and the fetcher",
+                   "show": ["cli", "runner", "fetch", "web"] },
+      "behaviour": [
+        { "when": "Many links point at the same host",
+          "before": "One request at a time",
+          "after": "At most 2 requests in flight to that host",
+          "tested": "yes", "test": "test_limits_concurrent_requests_per_host" }
+      ],
+      "changes": [
+        { "id": "runner", "title": "Dedupe, ignore, pool, host semaphores",
+          "note": "An exception in any worker aborts the whole run.",
+          "refs": ["src/linkcheck/runner.py:1-30", "src/linkcheck/runner.py:36-51"] },
+        { "id": "cli", "title": "The command hands the list to the runner",
+          "note": "Results come back in input order, without duplicates.",
+          "refs": ["src/linkcheck/cli.py:41", "src/linkcheck/cli.py@old:30"] },
+        { "id": "tests", "title": "Runner tests",
+          "note": "The global limit is not asserted.", "refs": ["tests/test_runner.py"] }
+      ]
+    },
+    {
+      "id": "retry",
+      "title": "A failed check is tried again",
+      "before": "One request, then reported as broken",
+      "after": "Up to 3 requests with short pauses",
+      "behaviour": [
+        { "when": "A link returns 404", "before": "Reported broken after 1 request",
+          "after": "Reported broken after 3 requests and 1.5 s of backoff",
+          "tested": "no", "finding": "retry-permanent" }
+      ],
+      "changes": [{ "id": "loop", "title": "Retry loop",
+                    "note": "Every error is retried, 404 included.",
+                    "refs": ["src/linkcheck/fetch.py:56-73"] }]
+    },
+    {
+      "id": "housekeeping", "housekeeping": true,
+      "title": "Docs, changelog and version 0.4.0",
+      "changes": [{ "id": "version", "title": "Version bump", "mechanical": true,
+                    "refs": ["pyproject.toml", "src/linkcheck/__init__.py"] }]
+    }
+  ],
+  "limits": ["It does not tell temporary failures from permanent ones: every failure is retried."],
+  "system": {
+    "name": "linkcheck",
+    "description": "Checks a list of URLs for broken links",
+    "people": [{ "id": "user", "name": "Developer or CI job", "description": "Runs linkcheck on a URL list" }],
+    "externals": [{ "id": "web", "name": "Web servers", "description": "The sites being checked" }],
+    "containers": [{
+      "id": "app", "name": "linkcheck CLI", "technology": "Python package",
+      "description": "The command-line tool",
+      "components": [
+        { "id": "cli", "name": "CLI", "description": "Parses flags, wires the other parts",
+          "before": "Parses flags, checks URLs, prints text", "status": "changed",
+          "files": ["src/linkcheck/cli.py"] },
+        { "id": "runner", "name": "Runner", "description": "Checks URLs on a thread pool",
+          "status": "added", "files": ["src/linkcheck/runner.py", "tests/test_runner.py"] },
+        { "id": "fetch", "name": "Fetcher", "description": "Checks one URL, with retries",
+          "status": "changed", "files": ["src/linkcheck/fetch.py"] },
+        { "id": "docs", "name": "Docs and packaging", "description": "README, changelog, version",
+          "status": "changed", "files": ["pyproject.toml", "src/linkcheck/__init__.py"] }
+      ]
+    }],
+    "relations": [
+      { "from": "user", "to": "cli", "label": "runs", "status": "unchanged" },
+      { "from": "cli", "to": "runner", "label": "checks URLs with", "status": "added" },
+      { "from": "cli", "to": "fetch", "label": "checks URLs with", "status": "removed" },
+      { "from": "runner", "to": "fetch", "label": "checks each URL with", "status": "added" },
+      { "from": "fetch", "to": "web", "label": "sends HEAD/GET to", "status": "unchanged" }
+    ]
+  },
+  "findings": [{
+    "id": "retry-permanent", "severity": "medium",
+    "title": "404 and other permanent errors are retried",
+    "impact": "A link that is simply gone takes about 1.5 seconds longer to report.",
+    "detail": "Markdown: what happens, when, and why it matters.",
+    "file": "src/linkcheck/fetch.py", "line": 66,
+    "verified": "How you checked it. Leave out if you only read the code."
+  }]
+}</code></pre>
+          </div>
+
+          <h3 id="map-refs">Refs and changed-line coverage</h3>
+          <p>A change's <code>refs</code> select lines of the captured diff. <strong><code>patchtour check</code> rejects a map that leaves any changed line unexplained</strong>, and prints the exact refs to add.</p>
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Ref</th><th>Selects</th></tr></thead>
+              <tbody>
+                <tr><td><code>path/to/file.py</code></td><td>Every change in the file.</td></tr>
+                <tr><td><code>path/to/file.py#2</code></td><td>The file's second hunk (<code>skeleton.json</code> lists hunks).</td></tr>
+                <tr><td><code>path/to/file.py:41</code></td><td>Line 41 of the new file.</td></tr>
+                <tr><td><code>path/to/file.py:31-45</code></td><td>Lines 31–45 of the new file, including lines removed inside that range.</td></tr>
+                <tr><td><code>path/to/file.py@old:30</code>, <code>@old:10-22</code></td><td>Lines of the old file, for removals.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>A new file is a single hunk, so use line ranges to split it. For a deleted file, <code>path:10-22</code> already means old-file lines. A range also takes the lines removed just before its first line. Use <code>patchtour show &lt;session&gt; &lt;ref&gt;</code> to see exactly what a ref selects.</p>
+
+          <h3 id="map-intents">Intents and housekeeping</h3>
+          <p>An intent is <strong>one independent goal a reviewer could accept or reject on its own</strong> — not a file, a component or a commit. Things that only make sense together (a setting and the code that reads it, a feature and its tests) are one intent. Write 1 to 6, ordered by what matters to the reader.</p>
+          <ul>
+            <li><code>title</code> (≤ 70 chars) is a short plain claim; <code>before</code>/<code>after</code> (≤ 110 chars each) state the same fact on both sides.</li>
+            <li><code>changes</code> cut the goal's lines into readable pieces: <code>title</code> names the idea, <code>note</code> says what to notice. The <strong>first sentence</strong> of a note is shown alone, so it must stand on its own (under 160 characters). Aim for under ~80 changed lines per change.</li>
+            <li><code>"also": ["&lt;intent id&gt;"]</code> on a change names other goals that depend on that code.</li>
+            <li><code>"mechanical": true</code> folds renames, version bumps, import shuffles, lockfiles and generated files.</li>
+            <li>At most one intent with <code>"housekeeping": true</code> collects what serves no goal: no number, no before/after, shown as <strong>Routine edits</strong> in Plain and <strong>Housekeeping</strong> in Code. Never hide anything a reviewer should judge there.</li>
+            <li>Optional <code>picture</code> (one diagram) and <code>show</code> (a tour stop id to show first).</li>
+          </ul>
+
+          <h3 id="map-behaviour">Behaviour rows</h3>
+          <p>0 to 5 rows per intent, saying what behaves differently in a user's or caller's terms. Write them like table cells, with concrete numbers and the unflattering cases.</p>
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+              <tbody>
+                <tr><td><code>when</code></td><td>The situation, ≤ 80 characters.</td></tr>
+                <tr><td><code>before</code> / <code>after</code></td><td>What happened then / happens now (<code>after</code> ≤ 160 characters).</td></tr>
+                <tr><td><code>tested</code></td><td><code>yes</code>, <code>partly</code> or <code>no</code> — <code>yes</code> only if a test would fail were the behaviour reverted.</td></tr>
+                <tr><td><code>test</code></td><td>Optional: the test's name, or what is not covered.</td></tr>
+                <tr><td><code>finding</code></td><td>Optional: id of a finding about this behaviour.</td></tr>
+                <tr><td><code>seen</code></td><td>Optional: id of the tour stop that shows this situation running.</td></tr>
+                <tr><td><code>contradicted</code></td><td>Optional <code>true</code> with <code>seen</code> and <code>finding</code>: the capture shows something else than <code>after</code> claims.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="map-pictures">Pictures</h3>
+          <p>A diagram can be an intent's <code>picture</code>, the whole change's <code>picture</code>, a finding's <code>diagram</code>, or a tour stop's <code>picture</code>. Every picture needs a plain <code>caption</code>.</p>
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Type</th><th>Use when the change is about</th></tr></thead>
+              <tbody>
+                <tr><td><code>flow</code></td><td>A process: stages in an order. Either two aligned rows (<code>before</code>/<code>now</code>, matched by stage <code>id</code>) or one row of <code>steps</code>. Stages can carry <code>approval</code>, an <code>else</code> failure branch, <code>changes</code>, <code>finding</code>.</td></tr>
+                <tr><td><code>structure</code></td><td>Parts added, removed or rewired: a before and after drawing of the elements in <code>show</code>, from their statuses.</td></tr>
+                <tr><td><code>sequence</code></td><td>An order of events between parts (2–4 <code>actors</code>, ≤ 8 <code>steps</code>), with <code>reply</code>, <code>alert</code> and <code>finding</code> marks.</td></tr>
+                <tr><td><code>shape</code></td><td>The fields of one record, answer or configuration, <code>before</code> and <code>now</code>, with <code>of</code>, <code>kind</code>, <code>example</code>, <code>note</code> and <code>was</code> for renames.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="map-system">The C4 <code>system</code> model</h3>
+          <ul>
+            <li><strong>System</strong>: <code>name</code> and a one-line <code>description</code>.</li>
+            <li><strong><code>people</code> and <code>externals</code></strong>: who uses the system and what it talks to; never changed by the diff.</li>
+            <li><strong><code>containers</code></strong>: things built and run as a unit (an app, a service, a CLI, a library). A small tool has exactly one. <code>technology</code> ≤ 24 characters.</li>
+            <li><strong><code>components</code></strong>: 3 to 12 per container, the units a developer on the project would name. Each has <code>id</code>, <code>name</code>, <code>description</code> (what it does now), optional <code>before</code>, <code>status</code>, and <code>files</code>.</li>
+            <li><strong><code>files</code></strong>: paths or globs such as <code>docs/**</code>. In a glob, <code>**/</code> matches zero or more whole directories (<code>**/z.txt</code> matches <code>z.txt</code> and <code>a/z.txt</code>, not <code>fizz.txt</code>). The first matching component owns a file; every changed file needs an owner.</li>
+            <li><strong><code>relations</code></strong>: <code>from</code>, <code>to</code>, a short verb <code>label</code> ("checks URLs with"), meaning <em>uses at run time</em>. Write them between components, people and externals; the tool lifts them to higher levels.</li>
+            <li><strong><code>status</code></strong> must be honest: <code>added</code>, <code>changed</code>, <code>removed</code> or <code>unchanged</code>. Every map and before/after picture is drawn from these.</li>
+          </ul>
+
+          <h3 id="map-findings">Findings and plain-words rules</h3>
+          <ul>
+            <li><code>severity</code>: <code>high</code> (wrong behaviour, data loss, security), <code>medium</code> (fragile, surprising, untested risky path), <code>low</code> (worth a look). Put the most important first within each severity.</li>
+            <li><code>impact</code>: one or two plain sentences (≤ 220 characters) about what a user or operator notices. Plain shows the title and impact; Code adds <code>detail</code> (Markdown).</li>
+            <li>Anchor with <code>file</code> + <code>line</code> on the diff line to inspect first; or name an <code>intent</code> (and optionally a <code>component</code>) when there is no single line.</li>
+            <li><code>verified</code>: what you actually ran. Leave it out if you only read the code. <code>seen</code> links a tour stop that shows the problem.</li>
+            <li><code>terms</code>: <code>[{ "term": "credit note", "means": "a record that reduces what the customer owes" }]</code> — at most 12, each <code>means</code> ≤ 140 characters.</li>
+          </ul>
+          <div class="callout callout-note">
+            <div class="callout-title">Plain words</div>
+            <p>In <code>why</code>, intent titles, <code>before</code>/<code>after</code>, <code>limits</code> and captions: no code names, backticks, flags, file names or config keys (<code>check</code> refuses backticks and warns about code-shaped text). Lead with the effect, not the mechanism; prefer concrete numbers; put partial work into <code>limits</code> rather than hedging. In notes and findings, name things the way the code does, in backticks.</p>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section class="doc-section" id="evidence">
+          <h2>Evidence, live comparison and second reader <a class="heading-anchor" href="#evidence" aria-label="Link to this section">#</a></h2>
+          <p><strong>Capture, never type.</strong> The CLI runs the commands and stores the screenshots; the agent never writes output, numbers or images into <code>map.json</code>. A reviewer who does not know the project can then check the claims instead of trusting them. Captures live as regular files in the session's own <code>media/</code> directory.</p>
+
+          <h3 id="ev-trees">Before and After trees</h3>
+          <p><code>patchtour trees &lt;session&gt;</code> builds two clean copies under the session directory: <code>before</code> from <code>git archive</code> of the base commit, and <code>after</code> as a copy with <code>diff.patch</code> applied — exactly what is reviewed, uncommitted work included. It never touches your repository and is idempotent (<code>--fresh</code> rebuilds). If the patch cannot be applied (for example for binary files), build both versions yourself and use only <code>attach</code>. <code>git archive</code> honours <code>export-ignore</code>; submodules and LFS content are not in the trees.</p>
+
+          <h3 id="ev-run">Recorded runs</h3>
+          <p><code>patchtour run</code> runs the same command in both trees, one after the other, and stores stdout and stderr in order (colours stripped, tree paths replaced by <code>&lt;tree&gt;</code>, long output cut in the middle), the exit code and duration. A nonzero exit is evidence, not a verdict.</p>
+          <ul>
+            <li>In Plain, output with a test-runner summary reads as one sentence per side ("All 19 automated checks passed.").</li>
+            <li>Other output is paired line by line: lines with the same field name before a colon, the same case name with a one-word outcome, or differing only in numbers. So <strong>print what the reviewer compares</strong> — one line per case, same names on both sides, decisive measure last (<code>opened page: /query/</code> → <code>opened page: /books/query/</code>). <code>check</code> warns when no line pairs.</li>
+            <li>Start each command from a clean state, and use local services and fixtures instead of the network.</li>
+          </ul>
+
+          <h3 id="ev-attach">Screenshots</h3>
+          <p>Start the app from each tree yourself with the same data, take the same screen at the same size, and store it with <code>attach</code>:</p>
+          <div class="code-block">
+            <div class="code-block-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>patchtour attach &lt;session&gt; list@desktop --before before.png --after after.png --label "Desktop, 1280 wide"
+patchtour attach &lt;session&gt; list@phone   --before before-390.png --after after-390.png --label "Phone, 390 wide"</code></pre>
+          </div>
+          <p><code>list@desktop</code> and <code>list@phone</code> form the group <code>list</code>, shown with a width switch. For 8-bit PNGs, <code>attach</code> trims shared page margins with one crop for both sides and, where both sides have the same size, boxes the regions that differ for "Show what differs" (<code>src/pixels.js</code>). Other images are shown untrimmed.</p>
+
+          <h3 id="ev-demo">Demos and traces</h3>
+          <p>Record a <strong>demo</strong> when the change is about what happens after an action. Keep it to 2–7 aligned steps, capture one frame after each action, and describe literally what is on screen. Put the frames and a <code>steps.json</code> in a directory and import it with <code>patchtour demo &lt;session&gt; &lt;id&gt; --from &lt;dir&gt;</code>:</p>
+          <div class="code-block">
+            <div class="code-block-head"><span class="code-lang">json</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>{
+  "id": "delete", "title": "Delete Butter", "viewport": [1280, 800],
+  "steps": [
+    { "n": 1, "action": "Open the pantry", "pointer": null,
+      "before": "before/01.png", "after": "after/01.png",
+      "sees_before": "The list has 12 items.", "sees_after": "The list has 12 items." },
+    { "n": 2, "action": "Press Delete on the Butter row", "pointer": [1011, 455],
+      "before": "before/02.png", "after": "after/02.png",
+      "sees_before": "The button reads ‘Really delete?’.",
+      "sees_after": "The list has 11 items and no Butter row." }
+  ]
+}</code></pre>
+          </div>
+          <ul>
+            <li><code>pointer</code> is <code>[x, y]</code> on the <em>preceding</em> frame, or <code>null</code>; <code>pointer_before</code> optionally differs for Before. Use <code>null</code> and an empty <code>sees_*</code> on a side without that action.</li>
+            <li>Optionally add one <code>before.webm</code>/<code>.mp4</code> and one <code>after.webm</code>/<code>.mp4</code> recording; exports drop them if the HTML would exceed 8 MiB.</li>
+            <li>A <strong>trace</strong> is the text form for code without a screen (scripts, jobs, pipelines): use <code>before_text</code>/<code>after_text</code> instead of image paths, no viewport or pointers, and optional <code>before.log</code>/<code>after.log</code> full transcripts. Do not mix image and text frames in one group.</li>
+          </ul>
+
+          <h3 id="ev-tour">The tour and reconcile</h3>
+          <p><code>tour</code> is 3–10 ordered stops a newcomer can follow. Each stop has an <code>id</code>, a plain <code>title</code> (≤ 60), a <code>say</code> (≤ 240) that says what to look at, an optional <code>intent</code>, exactly one of <code>run</code>, <code>shots</code>, <code>demo</code> or <code>picture</code>, and optional <code>changes</code> or <code>refs</code> for the code behind it. Behaviour rows cite a stop with <code>"seen"</code>.</p>
+          <p><strong>Reconcile</strong> every capture against the claims about it. A capture that contradicts a row means the code or the row is wrong: correct the row (or mark it <code>"contradicted": true</code>) and add a finding with <code>"seen"</code>. A difference no row mentions becomes a row or a finding. These are often the most valuable findings of the review. <code>check</code> warns about any capture no stop shows.</p>
+
+          <h3 id="ev-live">Try both versions: the live recipe</h3>
+          <p>When both versions can start locally with one command and seeded data, register a recipe:</p>
+          <div class="code-block">
+            <div class="code-block-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>patchtour live &lt;session&gt; --start 'node server.js --port {port} --data {data}' \
+  --data data/seed.json --ready / --label 'Pantry'</code></pre>
+          </div>
+          <ul>
+            <li><code>{port}</code> is substituted per side; bind to <code>127.0.0.1</code>. <code>{data}</code> (unquoted) is a fresh copy of the seed file, relative to the Now tree's root, made at every start and on <strong>Start over</strong>.</li>
+            <li><code>--before-start</code> gives Before a different command; <code>--cwd</code> runs in a subdirectory of each tree; <code>--ready</code> is an HTTP path that answers success or a redirect when ready (default <code>/</code>).</li>
+            <li>Registration starts and stops both once; <code>--no-test</code> skips that. Idle apps stay warm up to 15 minutes.</li>
+          </ul>
+          <div class="callout callout-warn">
+            <div class="callout-title">Not a sandbox</div>
+            <p>Live recipes run as your user. Use a loopback bind and disposable data, avoid external services and production accounts. Synthetic events don't reproduce trusted gestures or OS dialogs, so trust what each version displays, not the mirror status. A live workspace complements a demo; it is not included in static exports.</p>
+          </div>
+
+          <h3 id="ev-second-reader">Second-reader verdicts</h3>
+          <p>After the summary words are written, give <code>patchtour brief &lt;session&gt;</code> to a fresh agent that did not write the change or the map, and nothing else. It records verdicts:</p>
+          <div class="code-block">
+            <div class="code-block-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>patchtour verdict &lt;session&gt; finding:retry-permanent confirmed "Line 66 retries every status; the run shows 3 requests for a 404." --claim-hash &lt;hash&gt;
+patchtour verdict &lt;session&gt; row:parallel/1 disputed "The test never asserts the per-host limit." --claim-hash &lt;hash&gt;</code></pre>
+          </div>
+          <ul>
+            <li>Verdicts are <code>confirmed</code>, <code>disputed</code> or <code>unclear</code>, stored with time, label and claim hash in <code>verdicts.json</code> — never in <code>map.json</code>. Rechecking the same ref replaces its verdict.</li>
+            <li><code>--claim-hash</code> refuses a verdict when the claim changed since the brief. Rewording a claim later makes its verdict <strong>stale</strong>; <code>check</code> warns about stale verdicts.</li>
+            <li>A dispute leads the problem on the page without changing its place. If the second reader is right, correct or remove the claim; otherwise keep both and let the reviewer decide.</li>
+            <li>The <code>--by</code> label is not an identity check: independence depends on using a fresh agent.</li>
+          </ul>
+        </section>
+
+        <!-- ============================================================ -->
+        <section class="doc-section" id="architecture">
+          <h2>Architecture and contributing <a class="heading-anchor" href="#architecture" aria-label="Link to this section">#</a></h2>
+          <p>The CLI and browser app use only built-in Node and browser APIs; there are no runtime dependencies to install.</p>
+          <div class="table-wrap">
+            <table class="doc-table">
+              <thead><tr><th>Directory</th><th>Responsibility</th></tr></thead>
+              <tbody>
+                <tr><td><code>bin/</code></td><td>CLI commands and arguments (<code>bin/patchtour.js</code>).</td></tr>
+                <tr><td><code>src/</code></td><td>Capture Git changes, validate maps, store evidence and review feedback, serve and export the page.</td></tr>
+                <tr><td><code>app/</code></td><td>Browser UI in JavaScript and CSS, embedded into the review page by the server and exporter.</td></tr>
+                <tr><td><code>skills/patchtour/</code></td><td>Instructions for the agent that writes the map and responds to feedback.</td></tr>
+                <tr><td><code>docs/</code></td><td>Format reference (printed by <code>patchtour guide</code>), review walkthrough and example maps.</td></tr>
+                <tr><td><code>test/</code></td><td>Unit and integration tests.</td></tr>
+                <tr><td><code>eval/</code></td><td>Review fixtures, reader-study protocols and results.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="tests">Running the tests</h3>
+          <p>Use a source checkout with Node.js 20+, npm, Git, <code>tar</code> and a POSIX shell. The tests use Node's test runner, create temporary Git repositories, and start review servers on loopback.</p>
+          <div class="code-block">
+            <div class="code-block-head"><span class="code-lang">sh</span><button type="button" class="copy-btn" data-copy>Copy</button></div>
+            <pre><code>node bin/patchtour.js --help
+npm test                          # node --test test/*.test.js
+node --test test/loop.test.js     # capture, comment, reply and finish workflow
+node test/density.mjs             # first-screen density check (needs agent-browser)</code></pre>
+          </div>
+          <p>The density check counts visible words and controls in a desktop viewport; pass a session directory to check a particular change. To exercise the review page with your changes, export the Click fixture as in <a href="#from-source">From a source checkout</a>.</p>
+
+          <h3 id="contributing">Contributing</h3>
+          <p>For a bug report, include <code>patchtour --version</code>, your Node version, operating system, and the smallest change that reproduces the problem. In a pull request, describe the behaviour a reviewer can observe and how you checked it, with a focused regression test for bug fixes. For changes to the map format or agent workflow, update the CLI help, <code>docs/guide.md</code> and the skill together.</p>
+          <ul>
+            <li><a href="https://www.npmjs.com/package/patchtour" rel="noopener">npmjs.com/package/patchtour</a></li>
+            <li><a href="https://github.com/mkuennek/patchtour" rel="noopener">github.com/mkuennek/patchtour</a></li>
+            <li><a href="https://github.com/mkuennek/patchtour/blob/main/CONTRIBUTING.md" rel="noopener">CONTRIBUTING.md</a></li>
+            <li><a href="https://github.com/mkuennek/patchtour/blob/main/eval/design-history.md" rel="noopener">Design studies and evaluation results</a></li>
+          </ul>
+
+          <h3 id="limits">Known limits</h3>
+          <ul>
+            <li>The agent decides containers, components, relations and whether a behaviour is tested; nothing derives them from the code yet.</li>
+            <li>C4 fits software that runs. A process change (a delivery pipeline) gets a truthful but less helpful map; a <code>flow</code> picture or a trace explains it better.</li>
+            <li>The plain-words check catches backticks, code shapes and your own terms; it cannot tell whether a sentence is clear.</li>
+            <li>Stored code is UTF-8 text up to 256 KiB per file per side; syntax colouring is a small generic tokenizer.</li>
+            <li>Maps written for earlier versions are not read; <code>check</code> says where each old field went.</li>
+            <li>One reviewer, one agent, one machine.</li>
+          </ul>
+        </section>
+
+      </article>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div class="footer-brand">
+        <svg class="brand-mark" viewBox="0 0 20 20" width="22" height="22" aria-hidden="true"><rect width="20" height="20" rx="5"></rect><path d="M5 13.5 8.5 9l3 3L15 6.5"></path><circle cx="15" cy="6.5" r="1.6"></circle></svg>
+        <span class="brand-name">patchtour</span>
+      </div>
+      <p class="footer-meta">MIT License · Zero runtime dependencies · Node.js 20+</p>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="./">Overview</a>
+        <a href="docs.html">Documentation</a>
+        <a href="index.html#demos">Live demos</a>
+        <a href="https://www.npmjs.com/package/patchtour" rel="noopener">npm</a>
+        <a href="https://github.com/mkuennek/patchtour" rel="noopener">GitHub</a>
+        <a href="https://github.com/mkuennek/patchtour/blob/main/CONTRIBUTING.md" rel="noopener">Contributing</a>
+        <a href="https://github.com/mkuennek/patchtour/blob/main/eval/design-history.md" rel="noopener">Design history</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="site.js" defer></script>
+</body>
+</html>

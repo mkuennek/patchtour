@@ -4,3 +4,4 @@ node_modules/
 .changemap/
 work/
 /patchtour-*.tgz
+_site/

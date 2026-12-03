@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Patchtour — review a code change goal by goal</title>
+  <meta name="description" content="Patchtour turns a Git diff into a local review organized by the goals of the change. Your coding agent explains each goal, links every changed line, and attaches recorded evidence; you review in the browser and send feedback back.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Patchtour — review a code change goal by goal">
+  <meta property="og:description" content="Goals first, code on demand. An agent explains and links every changed line, a second reader checks the claims, and your comments go straight back.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>try{var t=localStorage.getItem('patchtour-site-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="site.js" defer></script>
+</head>
+<body class="home-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="./" aria-label="Patchtour home">
+        <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect width="20" height="20" rx="5"/><path d="M5 13.5 8.5 9l3 3L15 6.5"/><circle cx="15" cy="6.5" r="1.6"/></svg>
+        <span class="brand-name">patchtour</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a class="nav-link" href="./" aria-current="page">Overview</a>
+        <a class="nav-link" href="docs.html">Documentation</a>
+        <a class="nav-link nav-hide-sm" href="#demos">Live demos</a>
+      </nav>
+      <div class="header-actions">
+        <a class="version-pill" href="https://www.npmjs.com/package/patchtour" rel="noopener">npm</a>
+        <a class="btn small" href="https://github.com/mkuennek/patchtour" rel="noopener">
+          <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.23 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.88.31-1.6.83-2.16-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.16 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+          GitHub
+        </a>
+        <button id="theme-toggle" class="btn-icon theme-toggle" type="button" aria-label="Toggle colour theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></g></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ───────────── Hero ───────────── -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">
+            <span>Open-source</span><span class="dot" aria-hidden="true"></span>
+            <span>Node.js 20+</span><span class="dot" aria-hidden="true"></span>
+            <span>Zero runtime dependencies</span>
+          </p>
+          <h1 id="hero-title">Review the goals first.<br><span class="soft">Open the code when it matters.</span></h1>
+          <p class="hero-lead">
+            Patchtour turns a Git diff into a local review organized by what the change is for.
+            Your <strong>coding agent explains each goal</strong> and links every changed line to it, with
+            <strong>recorded runs, screenshots and demos</strong> as evidence. An <strong>independent second agent</strong>
+            can check those claims. You review in the browser, one layer at a time, and your comments go
+            straight back to the agent.
+          </p>
+          <div class="hero-actions">
+            <a class="btn primary large" href="demo/p-queue.html">Try a live review <span class="arrow" aria-hidden="true">→</span></a>
+            <a class="btn large" href="docs.html">Read the documentation</a>
+            <a class="text-link" href="https://www.npmjs.com/package/patchtour" rel="noopener">npm</a>
+            <a class="text-link" href="https://github.com/mkuennek/patchtour" rel="noopener">
+              <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.93-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.71 1.23 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.88.31-1.6.83-2.16-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.16 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/></svg>
+              GitHub
+            </a>
+          </div>
+          <div class="hero-install">
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-lang">Install CLI from npm</span>
+                <button class="copy-btn" type="button" data-copy="" aria-label="Copy install commands">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></g></svg>
+                  <span class="copy-label">Copy</span>
+                </button>
+              </div>
+<pre><code><span class="tok-cmd">npm</span> install <span class="tok-flag">--global</span> patchtour
+<span class="tok-cmd">patchtour</span> <span class="tok-flag">--version</span></code></pre>
+            </div>
+          </div>
+          <p class="hero-note">The live review is a static export — runs in your browser with no server. <a href="#quick-start">Add the optional <code>/patchtour</code> agent skill →</a></p>
+        </div>
+
+        <figure class="terminal" aria-label="A Patchtour session in the terminal">
+          <div class="terminal-head">
+            <span class="terminal-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="terminal-title">p-queue · one review round</span>
+          </div>
+<pre><code><span class="t-cm"># the agent captures the change, writes map.json</span>
+<span class="t-p">$ </span><span class="t-c">patchtour new</span> <span class="t-f">--base</span> main
+<span class="t-p">$ </span><span class="t-c">patchtour check</span> $S
+<span class="t-ok">ok:</span> 4 intents, 9 changes, 3 components,
+    1 findings, 5 tour stops; 0 error(s), 0 warning(s)
+
+<span class="t-cm"># a second reader checks the claims on its own</span>
+<span class="t-p">$ </span><span class="t-c">patchtour brief</span> $S
+<span class="t-p">$ </span><span class="t-c">patchtour verdict</span> $S finding:… confirmed <span class="t-d">"…"</span>
+
+<span class="t-cm"># you review; the agent listens for comments</span>
+<span class="t-p">$ </span><span class="t-c">patchtour open</span> $S \
+    <span class="t-f">--enriching</span> captures,second-agent
+<span class="t-p">$ </span><span class="t-c">patchtour wait</span> $S</code></pre>
+          <figcaption class="terminal-foot">
+            <span class="chip chip-ok">every changed line accounted for</span>
+            <span class="chip">4 goals</span>
+            <span class="chip">5 recorded runs</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ───────────── Product tour ───────────── -->
+    <section class="section tour-section" id="tour" aria-labelledby="tour-title">
+      <div class="wrap">
+        <div class="section-head center">
+          <p class="section-kicker">Product tour</p>
+          <h2 id="tour-title">One review, from the why down to the line</h2>
+          <p class="section-lead">Screenshots from Patchtour reviews of real open-source changes (sqlite-web and Jinja). Pick a view, or click a screenshot to enlarge it.</p>
+        </div>
+
+        <div class="tour">
+          <div class="tour-tabs" role="tablist" aria-label="Review views">
+            <button class="tour-tab" type="button" role="tab" id="tab-file" aria-controls="panel-file" aria-selected="true" data-shot-tab="file"><span class="tab-num">01</span>File by goal</button>
+            <button class="tour-tab" type="button" role="tab" id="tab-summary" aria-controls="panel-summary" aria-selected="false" tabindex="-1" data-shot-tab="summary"><span class="tab-num">02</span>Summary</button>
+            <button class="tour-tab" type="button" role="tab" id="tab-arch" aria-controls="panel-arch" aria-selected="false" tabindex="-1" data-shot-tab="arch"><span class="tab-num">03</span>Architecture</button>
+            <button class="tour-tab" type="button" role="tab" id="tab-goal" aria-controls="panel-goal" aria-selected="false" tabindex="-1" data-shot-tab="goal"><span class="tab-num">04</span>Goal highlight</button>
+            <button class="tour-tab" type="button" role="tab" id="tab-problem" aria-controls="panel-problem" aria-selected="false" tabindex="-1" data-shot-tab="problem"><span class="tab-num">05</span>Problem &amp; proof</button>
+            <button class="tour-tab" type="button" role="tab" id="tab-code" aria-controls="panel-code" aria-selected="false" tabindex="-1" data-shot-tab="code"><span class="tab-num">06</span>Code on demand</button>
+            <button class="tour-tab" type="button" role="tab" id="tab-dark" aria-controls="panel-dark" aria-selected="false" tabindex="-1" data-shot-tab="dark"><span class="tab-num">07</span>Dark mode</button>
+          </div>
+
+          <div class="browser-frame">
+            <div class="browser-bar" aria-hidden="true">
+              <span class="browser-dots"><i></i><i></i><i></i></span>
+              <span class="browser-url">127.0.0.1 · <b>patchtour review</b></span>
+              <span class="browser-meta">1440 × 900</span>
+            </div>
+
+            <div class="tour-panel" role="tabpanel" id="panel-file" aria-labelledby="tab-file" data-shot-panel="file">
+              <button class="shot-zoom" type="button" data-lightbox data-title="File by goal" data-caption="A changed sqlite-web file with every hunk grouped under the goal it serves, with the change’s title and note above its diff." aria-label="Enlarge screenshot: File by goal">
+                <img src="shots/6-architecture-file.png" width="1440" height="900" alt="Architecture view of a changed sqlite-web file in Code depth: the outline of parts and files on the left, the file’s changed lines grouped by goal with an explanation above the diff in the middle, and the goals this file serves on the right." loading="eager" decoding="async">
+              </button>
+              <div class="tour-caption">
+                <div>
+                  <h3>File by goal</h3>
+                  <p>Every changed hunk in a sqlite-web file is grouped under the goal it serves, with the change’s title and a plain note above the diff. The outline on the left shows each part’s size; the right pane lists the goals this file serves.</p>
+                </div>
+                <span class="chip chip-neutral">Architecture · By goal</span>
+              </div>
+            </div>
+
+            <div class="tour-panel" role="tabpanel" id="panel-summary" aria-labelledby="tab-summary" data-shot-panel="summary" hidden>
+              <button class="shot-zoom" type="button" data-lightbox data-title="Summary" data-caption="Goals first in plain words for the sqlite-web change: query links, JSON transfer and narrow-screen menus, each with Before and Now." aria-label="Enlarge screenshot: Summary">
+                <img src="shots/1-summary.png" width="1440" height="900" alt="Summary page for a sqlite-web change: the change’s title and explanation, Start the review, and three numbered goal cards covering query links, JSON transfer and narrow-screen menus." loading="lazy" decoding="async">
+              </button>
+              <div class="tour-caption">
+                <div>
+                  <h3>Summary</h3>
+                  <p>The sqlite-web change in plain words: three numbered goal cards — query links, JSON transfer and narrow-screen menus — each with Before and Now, and one primary action that follows your progress.</p>
+                </div>
+                <span class="chip chip-neutral">Layer 1</span>
+              </div>
+            </div>
+
+            <div class="tour-panel" role="tabpanel" id="panel-arch" aria-labelledby="tab-arch" data-shot-panel="arch" hidden>
+              <button class="shot-zoom" type="button" data-lightbox data-title="Architecture" data-caption="A C4 system diagram of sqlite-web: browser, web app and their relations, with change state, goals and a change meter on each part." aria-label="Enlarge screenshot: Architecture">
+                <img src="shots/3-architecture-system.png" width="1440" height="900" alt="Architecture view of sqlite-web at system level: system, browser and web app drawn as boxes with their relations, goal badges and change meters." loading="lazy" decoding="async">
+              </button>
+              <div class="tour-caption">
+                <div>
+                  <h3>Architecture</h3>
+                  <p>A C4 map of sqlite-web: system, browser and web app containers with their relations, goal badges, state and change meters. Select a box to zoom from system to component files to a single hunk.</p>
+                </div>
+                <span class="chip chip-changed">C4 model</span>
+              </div>
+            </div>
+
+            <div class="tour-panel" role="tabpanel" id="panel-goal" aria-labelledby="tab-goal" data-shot-panel="goal" hidden>
+              <button class="shot-zoom" type="button" data-lightbox data-title="Goal highlight" data-caption="Highlighting one goal on the sqlite-web map dims unrelated parts and opens its Before and Now above the diagram." aria-label="Enlarge screenshot: Goal highlight">
+                <img src="shots/4-architecture-goal.png" width="1440" height="900" alt="Architecture view of sqlite-web with one goal highlighted: parts outside the goal are faded, and a Before and Now comparison sits above the diagram." loading="lazy" decoding="async">
+              </button>
+              <div class="tour-caption">
+                <div>
+                  <h3>Goal highlight</h3>
+                  <p>Isolate one goal on the map: everything it doesn’t reach fades, and its Before and Now sit above the picture. The address keeps the level, the file and the goal, so the view can be linked.</p>
+                </div>
+                <span class="chip chip-neutral">Highlight a goal</span>
+              </div>
+            </div>
+
+            <div class="tour-panel" role="tabpanel" id="panel-problem" aria-labelledby="tab-problem" data-shot-panel="problem" hidden>
+              <button class="shot-zoom" type="button" data-lightbox data-title="Problem &amp; proof" data-caption="A Jinja block-assignment finding in plain words: what goes wrong, when it happens, trust chips and Ask the agent to fix this." aria-label="Enlarge screenshot: Problem and proof">
+                <img src="shots/7-problem-plain.png" width="1440" height="900" alt="A Jinja block-assignment problem page in Plain depth: what goes wrong in plain words, the affected situation, buttons to ask the agent to fix it or mark it not a problem, and trust chips." loading="lazy" decoding="async">
+              </button>
+              <div class="tour-caption">
+                <div>
+                  <h3>Problem &amp; proof</h3>
+                  <p>A Jinja block-assignment finding in plain words: what goes wrong, the affected behavior as When / Before / Now, and trust chips that say how the claim is backed. Then decide: <em>Ask the agent to fix this</em> or <em>Not a problem</em>.</p>
+                </div>
+                <span class="chip chip-heat">Layer 3</span>
+              </div>
+            </div>
+
+            <div class="tour-panel" role="tabpanel" id="panel-code" aria-labelledby="tab-code" data-shot-panel="code" hidden>
+              <button class="shot-zoom" type="button" data-lightbox data-title="Code on demand" data-caption="The same Jinja block-assignment finding one zoom deeper: files by goal, technical detail and the marked line in context." aria-label="Enlarge screenshot: Code on demand">
+                <img src="shots/8-problem-code.png" width="1440" height="900" alt="The Jinja block-assignment finding in Code depth: a sidebar of files grouped by goal, the technical detail of the problem, and the marked line highlighted in its surrounding code." loading="lazy" decoding="async">
+              </button>
+              <div class="tour-caption">
+                <div>
+                  <h3>Code on demand</h3>
+                  <p>The same Jinja finding one zoom deeper with <kbd>d</kbd>: files grouped by goal, the technical detail, and the exact marked line in its surrounding code. Code is a layer you enter, never a mode that sticks.</p>
+                </div>
+                <span class="chip chip-neutral">Layer 4</span>
+              </div>
+            </div>
+
+            <div class="tour-panel" role="tabpanel" id="panel-dark" aria-labelledby="tab-dark" data-shot-panel="dark" hidden>
+              <button class="shot-zoom" type="button" data-lightbox data-title="Dark mode" data-caption="The sqlite-web narrow-screen menus goal in dark mode: Before and Now, cases and recorded proof side by side." aria-label="Enlarge screenshot: Dark mode">
+                <img src="shots/9-goal-plain-dark.png" width="1440" height="900" alt="The sqlite-web narrow-screen menus goal page in dark mode: title, Before and Now, cases in practice and recorded proof side by side." loading="lazy" decoding="async">
+              </button>
+              <div class="tour-caption">
+                <div>
+                  <h3>Dark mode</h3>
+                  <p>The sqlite-web narrow-screen menus goal in dark mode: Before and Now, cases in practice, and its recorded proof beside it — calm contrast that matches your system appearance.</p>
+                </div>
+                <span class="chip chip-added">Layer 2</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── Layers ───────────── -->
+    <section class="section alt" id="layers" aria-labelledby="layers-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">Progressive depth</p>
+          <h2 id="layers-title">Four layers. Start with why, stop when you’re sure.</h2>
+          <p class="section-lead">A review opens in plain words. Each layer answers the next question, and the code is always one step away instead of the first thing you see.</p>
+        </div>
+
+        <ol class="layer-list layers-landing">
+          <li>
+            <span class="layer-sub">Why</span>
+            <h3>Summary</h3>
+            <p>The change’s title and purpose, its goals with Before and Now, and what it does not do.</p>
+            <span class="layer-depth" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></span>
+          </li>
+          <li>
+            <span class="layer-sub">What</span>
+            <h3>Goal</h3>
+            <p>Before and Now, a picture of the change, each case with its proof, and the problems it owns.</p>
+            <span class="layer-depth" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></span>
+          </li>
+          <li>
+            <span class="layer-sub">Risk</span>
+            <h3>Problem</h3>
+            <p>The impact in plain words, its evidence and trust chips, and your decision: ask for a fix or dismiss it.</p>
+            <span class="layer-depth" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>
+          </li>
+          <li>
+            <span class="layer-sub">How</span>
+            <h3>Code</h3>
+            <p>The exact lines, as Diff, New, Original or Side by side, with files grouped by the goal they serve.</p>
+            <span class="layer-depth" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span>
+          </li>
+        </ol>
+        <p class="layer-foot">
+          <span class="keys"><kbd>d</kbd></span> zooms between words and code and keeps your place.
+          <span class="keys"><kbd>[</kbd><kbd>]</kbd></span> open the side panes on the map.
+          <a href="docs.html#shortcuts">All keyboard shortcuts →</a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ───────────── How it works ───────────── -->
+    <section class="section" id="how-it-works" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">How the review loop works</p>
+          <h2 id="how-title">The agent explains. The CLI keeps it honest. You decide.</h2>
+          <p class="section-lead">Each participant owns one thing. The agent writes the explanation; Patchtour owns the ground truth it is checked against; a second reader judges the claims separately; your feedback returns to the agent for the next round.</p>
+        </div>
+
+        <div class="flow" role="group" aria-label="Review loop: coding agent, patchtour CLI, second reader and you">
+          <article class="flow-node fa-agent">
+            <span class="flow-role">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 7V4M9 12h.01M15 12h.01M9.5 15.5h5"/></g></svg>
+              Coding agent
+            </span>
+            <h3>Explains the change</h3>
+            <ul>
+              <li>Writes <code>map.json</code></li>
+              <li>Goals and their Before / Now</li>
+              <li>Architecture model and findings</li>
+              <li>Explanations linked to changed lines</li>
+            </ul>
+          </article>
+
+          <div class="flow-arrow h fc1"><span class="lbl">map.json</span></div>
+
+          <article class="flow-node is-core fa-cli">
+            <span class="flow-role">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 10 3 2-3 2M12.5 15H17"/></g></svg>
+              patchtour CLI
+            </span>
+            <h3>Owns the ground truth</h3>
+            <ul>
+              <li>Git diff and full file text</li>
+              <li><code>check</code>: every changed line accounted for</li>
+              <li>Recorded runs, screenshots, demos</li>
+              <li>The local review server</li>
+            </ul>
+          </article>
+
+          <div class="flow-arrow h both fc2"><span class="head-l" aria-hidden="true"></span><span class="lbl">brief →</span><span class="lbl">← verdict</span></div>
+
+          <article class="flow-node is-optional fa-second">
+            <span class="flow-role">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></g></svg>
+              Second reader · optional
+            </span>
+            <h3>Checks the claims</h3>
+            <p>Reads only the claims, linked code and captures from <code>patchtour brief</code>, then records <em>confirmed</em>, <em>disputed</em> or <em>unclear</em> in <code>verdicts.json</code>, never in the map.</p>
+          </article>
+
+          <div class="flow-arrow v vboth fc3"><span class="head-u" aria-hidden="true"></span><span class="lbl">open ⇅ comments</span></div>
+
+          <article class="flow-node fa-you">
+            <span class="flow-role">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="15" rx="2.5"/><path d="M3 8.5h18M6.5 6.3h.01M9 6.3h.01"/></g></svg>
+              You, in the browser
+            </span>
+            <h3>Review and decide</h3>
+            <ul>
+              <li>Read Plain, zoom into Code</li>
+              <li>Comment at any goal, problem or line</li>
+              <li>Ask for a fix or dismiss a problem</li>
+              <li>Finish the review</li>
+            </ul>
+          </article>
+
+          <div class="flow-arrow hl fc5"><span class="lbl">wait</span></div>
+
+          <article class="flow-node is-back fa-back">
+            <span class="flow-role">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/></g></svg>
+              Next round
+            </span>
+            <h3>Agent answers and fixes</h3>
+            <p>Comments arrive through <code>patchtour wait</code>. The agent answers inline with <code>reply</code>, fixes the code, and <code>patchtour update</code> refreshes the same review as round 2.</p>
+          </article>
+
+          <div class="flow-arrow vu fc4"><span class="lbl">update</span></div>
+
+          <aside class="flow-live">
+            <strong><span class="pulse" aria-hidden="true"></span>Open early, enrich live</strong>
+            You don’t wait for every capture. <code>patchtour open --enriching captures,second-agent</code> opens the review right away; recorded evidence and second-reader verdicts stream in while you read.
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── Capabilities ───────────── -->
+    <section class="section alt" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">What makes it different</p>
+          <h2 id="features-title">Explanations you can check, not prose you have to trust</h2>
+        </div>
+
+        <ul class="feature-grid">
+          <li class="feature-card">
+            <span class="feature-icon i-added"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/></g></svg></span>
+            <h3>Every changed line accounted for</h3>
+            <p>The map must explain the whole captured diff. <code>check</code> fails when any changed line is not linked to a change in the map, and warns about jargon, stale verdicts or missing code.</p>
+            <div class="feature-cmds"><code>check</code></div>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon i-changed"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="8" height="16" rx="2"/><rect x="13" y="4" width="8" height="16" rx="2"/><path d="M6 9h2M16 9h2M6 13h2M16 13h2"/></g></svg></span>
+            <h3>Recorded evidence, not just prose</h3>
+            <p>The same command runs against the old and the new code, and what each printed is stored. Add before/after screenshots, step-by-step demos, or both apps running side by side.</p>
+            <div class="feature-cmds"><code>run</code><code>attach</code><code>demo</code><code>live</code></div>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon i-warn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></g></svg></span>
+            <h3>Independent second-reader verdicts</h3>
+            <p>A second agent sees only the claims, the linked code and the captures. Its verdicts live apart from the map and go stale when a claim changes.</p>
+            <div class="feature-cmds"><code>brief</code><code>verdict</code></div>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="8.5" y="16" width="7" height="5" rx="1.5"/><path d="M6.5 8v3.5h11V8M12 11.5V16"/></g></svg></span>
+            <h3>Architecture zoom, system to hunk</h3>
+            <p>A C4 model of the change: context, containers, components, files and changed lines. Highlight one goal and everything it doesn’t touch fades.</p>
+            <div class="feature-cmds"><span class="chip chip-neutral">C4</span><span class="chip chip-neutral">Highlight a goal</span></div>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon i-heat"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z"/><path d="M8.5 11h7M8.5 14h4"/></g></svg></span>
+            <h3>Multi-round feedback loop</h3>
+            <p>Comment anywhere, ask for a fix, finish. The agent receives it from the CLI, replies inline, and updates the same review with what changed since the last round.</p>
+            <div class="feature-cmds"><code>open</code><code>wait</code><code>reply</code><code>update</code></div>
+          </li>
+          <li class="feature-card">
+            <span class="feature-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13l2 2 4-4"/></g></svg></span>
+            <h3>Offline, self-contained exports</h3>
+            <p>One HTML file holds the review, its stored code, verdicts and evidence. It opens without a server. The CLI itself has zero npm dependencies.</p>
+            <div class="feature-cmds"><code>export</code></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ───────────── Demos ───────────── -->
+    <section class="section" id="demos" aria-labelledby="demos-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">Try it now</p>
+          <h2 id="demos-title">Open a real review</h2>
+          <p class="section-lead">Two changes to open-source projects, mapped by an agent and exported with <code>patchtour export</code>. Start with the summary, follow a goal, then inspect the code.</p>
+        </div>
+
+        <div class="demo-grid">
+          <article class="demo-card">
+            <div class="demo-head">
+              <span class="repo"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.71 1.71.75.75 0 0 1-1.06 1.06A2.49 2.49 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.71A2.49 2.49 0 0 1 4.5 9h8Z"/></svg>sindresorhus/p-queue</span>
+              <span>TypeScript</span>
+            </div>
+            <div class="demo-body">
+              <h3><a href="demo/p-queue.html">Queued work keeps its place and reports its priority</a></h3>
+              <ol class="demo-goals" aria-label="Goals in this review">
+                <li><span class="goal-badge">1</span>Reject unusable priorities when a task is added</li>
+                <li><span class="goal-badge">2</span>Keep the arrival order of tasks tied for first place</li>
+                <li><span class="goal-badge">3</span>Keep a waiting task in place when its priority stays the same</li>
+                <li><span class="goal-badge">4</span>Report the priority in effect when a task starts</li>
+              </ol>
+              <div class="demo-stats">
+                <span class="chip chip-neutral">4 goals</span>
+                <span class="chip chip-heat">1 problem</span>
+                <span class="chip chip-changed">5 recorded runs</span>
+                <span class="chip chip-neutral">C4 architecture map</span>
+              </div>
+              <div class="demo-foot">
+                <span class="license">Source: p-queue · MIT License</span>
+                <span class="open" aria-hidden="true">Open the review →</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="demo-card">
+            <div class="demo-head">
+              <span class="repo"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M2 2.5A2.5 2.5 0 0 1 4.5 0h8.75a.75.75 0 0 1 .75.75v12.5a.75.75 0 0 1-.75.75h-2.5a.75.75 0 0 1 0-1.5h1.75v-2h-8a1 1 0 0 0-.71 1.71.75.75 0 0 1-1.06 1.06A2.49 2.49 0 0 1 2 11.5Zm10.5-1h-8a1 1 0 0 0-1 1v6.71A2.49 2.49 0 0 1 4.5 9h8Z"/></svg>pallets/click</span>
+              <span>Python</span>
+            </div>
+            <div class="demo-body">
+              <h3><a href="demo/click.html">Keep a deprecated command’s help in the author’s words</a></h3>
+              <ol class="demo-goals" aria-label="Goals in this review">
+                <li><span class="goal-badge">1</span>Keep the author’s wording in both help views</li>
+              </ol>
+              <p>One focused goal, backed by a recorded probe that prints the command’s help from the old and the new code so you can compare them line by line.</p>
+              <div class="demo-stats">
+                <span class="chip chip-neutral">1 goal</span>
+                <span class="chip chip-added">No problems</span>
+                <span class="chip chip-changed">Before / after probe</span>
+              </div>
+              <div class="demo-foot">
+                <span class="license">Source: Click · BSD-3-Clause License</span>
+                <span class="open" aria-hidden="true">Open the review →</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <p class="demo-note">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 10 4-1.7 7-5.6 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></g></svg>
+          <span>These are the real static exports, built from <code>eval/blind-study/09</code> and <code>eval/blind-study/01</code> in the repository. They run entirely in your browser with no backend; in an export, feedback you write is copied to the clipboard instead of sent to an agent.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- ───────────── Quick start ───────────── -->
+    <section class="section alt" id="quick-start" aria-labelledby="qs-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-kicker">Quick start</p>
+          <h2 id="qs-title">Install and run locally</h2>
+          <p class="section-lead">Install the CLI from <a href="https://www.npmjs.com/package/patchtour" rel="noopener">npm</a> (published via GitHub Actions), then optionally add the <code>/patchtour</code> skill for your coding agent. Requires Git and Node.js 20 or newer, with zero runtime dependencies.</p>
+        </div>
+
+        <div class="qs-grid">
+          <div class="qs-card">
+            <div class="qs-step"><span class="goal-badge">1</span><h3>Install the CLI from npm</h3></div>
+            <p>Install <code>patchtour</code> globally and check that it is on your <code>PATH</code>. Works on its own for scripting, exporting, or driving reviews directly.</p>
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-lang">sh</span>
+                <button class="copy-btn" type="button" data-copy="" aria-label="Copy CLI install commands">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></g></svg>
+                  <span class="copy-label">Copy</span>
+                </button>
+              </div>
+<pre><code><span class="tok-cmd">npm</span> install <span class="tok-flag">--global</span> patchtour
+<span class="tok-cmd">patchtour</span> <span class="tok-flag">--version</span></code></pre>
+            </div>
+            <p class="after">Or run a single command without installing globally via <code>npx patchtour --help</code>. Package releases live on <a href="https://www.npmjs.com/package/patchtour" rel="noopener">npmjs.com/package/patchtour</a>.</p>
+          </div>
+
+          <div class="qs-card">
+            <div class="qs-step"><span class="goal-badge">2</span><h3>Optional: add the <code>/patchtour</code> agent skill</h3></div>
+            <p>Installing the npm package provides the CLI only. To invoke <code>/patchtour</code> from your coding agent, install the bundled skill as a separate step:</p>
+            <div class="code-block">
+              <div class="code-block-head">
+                <span class="code-lang">sh</span>
+                <button class="copy-btn" type="button" data-copy="" aria-label="Copy skill install command">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></g></svg>
+                  <span class="copy-label">Copy</span>
+                </button>
+              </div>
+<pre><code><span class="tok-cmd">npx</span> skills add mkuennek/patchtour <span class="tok-flag">--skill</span> patchtour</code></pre>
+            </div>
+            <p class="after">Start a fresh agent session in any Git repo and run <code>/patchtour</code> (or <code>/patchtour develop</code>). Custom harness? Point it at <a href="https://github.com/mkuennek/patchtour/blob/main/skills/patchtour/SKILL.md" rel="noopener"><code>skills/patchtour/SKILL.md</code></a>.</p>
+          </div>
+        </div>
+
+        <p class="qs-fallback">
+          <strong>Prefer a source checkout?</strong> You can also clone <a href="https://github.com/mkuennek/patchtour" rel="noopener">github.com/mkuennek/patchtour</a> and run <code>node bin/patchtour.js …</code> directly or export offline fixtures — see <a href="docs.html#from-source">From a source checkout</a>.
+        </p>
+
+        <div class="qs-foot">
+          <p><strong>Full reference in the docs:</strong> every CLI command and flag, the keyboard shortcuts, and the <code>map.json</code> guide for authoring agents.</p>
+          <a class="btn primary" href="docs.html">Read the documentation <span class="arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div class="footer-brand">
+        <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect width="20" height="20" rx="5"/><path d="M5 13.5 8.5 9l3 3L15 6.5"/><circle cx="15" cy="6.5" r="1.6"/></svg>
+        patchtour
+      </div>
+      <p class="footer-meta">Released under the <a href="https://github.com/mkuennek/patchtour/blob/main/LICENSE" rel="noopener">MIT License</a>. Demo sources keep their own licenses.</p>
+      <ul class="footer-links">
+        <li><a href="docs.html">Documentation</a></li>
+        <li><a href="#demos">Live demos</a></li>
+        <li><a href="https://www.npmjs.com/package/patchtour" rel="noopener">npm</a></li>
+        <li><a href="https://github.com/mkuennek/patchtour" rel="noopener">GitHub</a></li>
+        <li><a href="https://github.com/mkuennek/patchtour/blob/main/CONTRIBUTING.md" rel="noopener">Contributing</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <dialog id="lightbox" class="lightbox" aria-label="Screenshot viewer">
+    <div class="lightbox-inner">
+      <div class="lightbox-top">
+        <span class="lightbox-count" aria-live="polite"></span>
+        <button class="lightbox-close" type="button" aria-label="Close (Esc)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div class="lightbox-stage">
+        <button class="lightbox-nav prev" type="button" aria-label="Previous screenshot (←)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <figure class="lightbox-figure">
+          <img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
+        </figure>
+        <button class="lightbox-nav next" type="button" aria-label="Next screenshot (→)">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <p class="lightbox-caption"><strong></strong><span></span></p>
+    </div>
+  </dialog>
+</body>
+</html>
